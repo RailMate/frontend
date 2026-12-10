@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>예약 조회</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#12305B;text-decoration:none}a:hover{color:#17212E}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #F2A413;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 844px; box-sizing: border-box; background: #FFFFFF; color: #17212E; font-family: 'IBM Plex Sans KR', system-ui, sans-serif; display: flex; flex-direction: column">
+<div style="height: 60px; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #DCE3EC; background: #FFFFFF">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 8px; min-height: 44px; color: #12305B; font-size: 17px; font-weight: 700"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="14" rx="3"></rect><path d="M5 11h14"></path><path d="M9 21l1.5-4"></path><path d="M15 21l-1.5-4"></path><circle cx="9" cy="14" r="0.6"></circle><circle cx="15" cy="14" r="0.6"></circle></svg><span>레일메이트</span></a>
+<a href="Lookup.dc.html" style="display: flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 14px; border: 1px solid #12305B; border-radius: 22px; color: #12305B; font-size: 14px; font-weight: 600">예약 조회</a>
+</div>
+<div style="flex-grow: 1; padding: 28px 24px 24px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-direction: column; gap: 8px"><h1 style="margin: 0; font-size: 26px; line-height: 1.35; font-weight: 700; letter-spacing: -0.3px">예약 조회</h1><div style="font-size: 15px; color: #56657A; line-height: 1.55">예약할 때 받은 주문번호와 예약자 이름을 입력해 주세요.</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="on" style="font-size: 14px; font-weight: 600">주문번호</label><input id="on" type="text" placeholder="예: KN261209-A3F9K2" value="" style="height: 50px; box-sizing: border-box; padding: 0 14px; border: 1px solid #8C99AA; border-radius: 10px; font-size: 16px; color: #17212E"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="nm" style="font-size: 14px; font-weight: 600">예약자 이름</label><input id="nm" type="text" placeholder="예: 홍길동" value="" style="height: 50px; box-sizing: border-box; padding: 0 14px; border: 1px solid #8C99AA; border-radius: 10px; font-size: 16px; color: #17212E"></div>
+<a href="Complete.dc.html" style="display: flex; align-items: center; justify-content: center; height: 54px; border-radius: 10px; background: #12305B; color: #FFFFFF; font-size: 17px; font-weight: 700; ">조회하기</a>
+<div style="font-size: 13px; color: #56657A; line-height: 1.55">주문번호는 예약 완료 화면에서 확인할 수 있습니다. 찾을 수 없다면 주문번호와 이름을 다시 확인해 주세요.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
