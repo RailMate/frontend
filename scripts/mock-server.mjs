@@ -244,6 +244,55 @@ function createReservation(body) {
 const ADMIN_PASSWORD = process.env.MOCK_ADMIN_PASSWORD ?? 'admin1234'
 let tokenEpoch = 1
 
+// ---- 통계 (docs/05 7.5절) ----
+// 숫자는 시연용 고정값이다. 더미 제외, 기간 지정, 연령대·성별 좁히기는 비율로 줄여서 화면이 달라지는지만 볼 수 있게 한다.
+// 기간의 시작이 2027-01-01 이후이거나 끝이 2026-01-01 이전이면 데이터가 없는 상황을 흉내 낸다.
+function statsScale(q) {
+  const from = q.get('from') ?? ''
+  const to = q.get('to') ?? ''
+  if ((from && from >= '2027-01-01') || (to && to < '2026-01-01')) return 0
+  return (q.get('includeDummy') === 'false' ? 0.8 : 1) * (from || to ? 0.5 : 1)
+}
+
+function statsFor(kind, q) {
+  const k = statsScale(q)
+  const n = (v) => Math.round(v * k)
+  if (kind === 'summary') {
+    return { started: n(320), completed: n(281), reserved: n(96), paid: n(61), externalClicks: n(22) }
+  }
+  if (kind === 'users') {
+    const coded = (list, counts) => list.map((item, i) => ({ ...item, count: n(counts[i]) }))
+    return {
+      ageBand: coded(conditions.ageBands, [8, 54, 88, 71, 57, 31, 11]),
+      gender: coded(conditions.genders, [122, 150, 48]),
+      departRegion: coded(conditions.departRegions, [240, 52, 28]),
+      people: [1, 2, 3, 4, 5, 6, 7].map((value, i) => ({ value, count: n([48, 130, 52, 61, 20, 6, 3][i]) })),
+      travelMonth: [{ month: '2026-12', count: n(190) }, { month: '2027-01', count: n(70) }, { month: 'UNDECIDED', count: n(60) }],
+    }
+  }
+  if (kind === 'questions') {
+    if (k === 0) return []
+    const shape = [[120, 90, 30, 30], [52, 71, 88, 17, 20], [95, 120, 33], [60, 140, 40], [38, 75, 90, 45]]
+    return QUESTIONS.map((question, i) => {
+      const counts = shape[i].map(n)
+      const asked = counts.reduce((a, b) => a + b, 0)
+      return {
+        questionCode: question.code, text: question.text, askedCount: asked,
+        options: question.options.map((label, j) => ({ label, count: counts[j], ratio: asked ? counts[j] / asked : 0 })),
+      }
+    })
+  }
+  // products: 연령대·성별을 고르면 그만큼 좁혀진 것처럼 줄인다.
+  const narrow = (q.get('ageBand') ? 0.4 : 1) * (q.get('gender') ? 0.5 : 1)
+  const m = (v) => Math.round(v * k * narrow)
+  if (k === 0) return []
+  return [
+    { productId: 12, title: PRODUCTS[12].title, bookingType: 'INTERNAL', recommendedCount: m(74), reservedCount: m(21), paidCount: m(13), externalClickCount: 0 },
+    { productId: 13, title: '도라산역, 평화를 다시 잇다', bookingType: 'INTERNAL', recommendedCount: m(61), reservedCount: m(18), paidCount: m(12), externalClickCount: 0 },
+    { productId: 90, title: PRODUCTS[90].title, bookingType: 'EXTERNAL_LINK', recommendedCount: m(48), reservedCount: 0, paidCount: 0, externalClickCount: m(14) },
+  ]
+}
+
 const kstDate = (iso) => new Date(Date.parse(iso) + 9 * 3600_000).toISOString().slice(0, 10)
 
 function adminRow(info) {
@@ -403,6 +452,12 @@ createServer(async (req, res) => {
   if (pathname.startsWith('/api/admin/')) {
     if (req.headers.authorization !== `Bearer mock-admin-token-${tokenEpoch}`) {
       return send(res, 401, { code: 'UNAUTHORIZED', message: '로그인이 필요합니다.' })
+    }
+
+    const sm = pathname.match(new RegExp('^/api/admin/stats/(summary|users|questions|products)$'))
+    if (req.method === 'GET' && sm) {
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      return send(res, 200, statsFor(sm[1], new URL(req.url, 'http://x').searchParams))
     }
 
     if (req.method === 'GET' && pathname === '/api/admin/reservations') return send(res, 200, listAdmin(new URL(req.url, 'http://x').searchParams))

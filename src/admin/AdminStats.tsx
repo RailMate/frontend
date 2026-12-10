@@ -1,9 +1,357 @@
-// 통계 화면은 F7에서 만든다. 지금은 관리자 틀 안의 자리만 잡아 둔다.
+import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query'
+import { useState, type ReactNode } from 'react'
+import {
+  getStatsProducts,
+  getStatsQuestions,
+  getStatsSummary,
+  getStatsUsers,
+  type StatsSummary,
+  type StatsUsers,
+  type StatsQuery,
+} from '../api/adminStats'
+import { getConditionsMeta } from '../api/meta'
+import { ErrorBox } from '../components/ErrorBox'
+import { Loading } from '../components/Loading'
+import { conversionNote, formatTravelMonth, groupPeople, percent, sortTravelMonths, total } from '../lib/statsView'
+import { ColumnChart } from './charts/ColumnChart'
+import { ConversionGauge } from './charts/ConversionGauge'
+import { CurveChart } from './charts/CurveChart'
+import { ShareBar } from './charts/ShareBar'
+import { ShareDonut } from './charts/ShareDonut'
+import { StageBars } from './charts/StageBars'
+
+const EMPTY_TEXT = '아직 데이터가 없습니다'
+
 export function AdminStats() {
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [includeDummy, setIncludeDummy] = useState(true)
+  const rangeError = from && to && from > to ? '시작일이 끝일보다 늦습니다.' : null
+  const params: StatsQuery = { from: from || undefined, to: to || undefined, includeDummy }
+  const enabled = rangeError === null
+
+  const summary = useQuery({
+    queryKey: ['admin', 'stats', 'summary', params],
+    queryFn: () => getStatsSummary(params),
+    enabled,
+    placeholderData: keepPreviousData,
+  })
+  const users = useQuery({
+    queryKey: ['admin', 'stats', 'users', params],
+    queryFn: () => getStatsUsers(params),
+    enabled,
+    placeholderData: keepPreviousData,
+  })
+
   return (
     <>
-      <h1 className="t24">통계</h1>
-      <p className="sub t14">F7 단계에서 만듭니다.</p>
+      <div className="row between g16" style={{ flexWrap: 'wrap' }}>
+        <h1 className="t24">통계</h1>
+        <div className="row g16" style={{ flexWrap: 'wrap' }}>
+          <div className="row g8">
+            <input
+              className="input num"
+              type="date"
+              aria-label="기간 시작"
+              value={from}
+              onChange={(event) => setFrom(event.target.value)}
+              style={{ width: 150 }}
+            />
+            <span className="sub">~</span>
+            <input
+              className="input num"
+              type="date"
+              aria-label="기간 끝"
+              value={to}
+              onChange={(event) => setTo(event.target.value)}
+              style={{ width: 150 }}
+            />
+          </div>
+          <label className="check">
+            <input type="checkbox" checked={includeDummy} onChange={(event) => setIncludeDummy(event.target.checked)} />
+            더미 포함
+          </label>
+        </div>
+      </div>
+      <p className="t12 sub" style={{ marginTop: -12 }}>
+        기간은 추천을 시작한 날 기준입니다. 비워 두면 전체입니다.
+      </p>
+
+      {rangeError ? (
+        <p className="notice" role="alert">
+          {rangeError}
+        </p>
+      ) : (
+        <>
+          <div className="agrid" style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)' }}>
+            <FunnelCard query={summary} />
+            <div className="col g16">
+              <GaugeCard query={summary} />
+              <ExternalClicksCard query={summary} />
+            </div>
+          </div>
+          <div className="agrid" style={{ gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr)' }}>
+            <UserCard title="연령대" query={users} isEmpty={(data) => total(data.ageBand) === 0}>
+              {(data) => (
+                <CurveChart label="연령대별 건수" items={data.ageBand.map((item) => ({ label: item.label, value: item.count }))} />
+              )}
+            </UserCard>
+            <UserCard title="성별" query={users} isEmpty={(data) => total(data.gender) === 0}>
+              {(data) => <ShareDonut label="성별 비율" totalLabel="합계" items={data.gender} />}
+            </UserCard>
+            <UserCard title="출발 지역" query={users} isEmpty={(data) => total(data.departRegion) === 0}>
+              {(data) => <ShareDonut label="출발 지역 비율" totalLabel="합계" items={data.departRegion} />}
+            </UserCard>
+          </div>
+          <div className="agrid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+            <UserCard title="인원" query={users} isEmpty={(data) => total(data.people) === 0}>
+              {(data) => (
+                <ColumnChart
+                  label="인원별 건수"
+                  items={groupPeople(data.people).map((item) => ({ label: item.label, value: item.count }))}
+                />
+              )}
+            </UserCard>
+            <UserCard title="희망 여행 월" query={users} isEmpty={(data) => total(data.travelMonth) === 0}>
+              {(data) => (
+                <ShareBar
+                  label="희망 여행 월 비율"
+                  items={sortTravelMonths(data.travelMonth).map((item) => ({
+                    label: formatTravelMonth(item.month),
+                    count: item.count,
+                  }))}
+                />
+              )}
+            </UserCard>
+          </div>
+          <QuestionCards params={params} enabled={enabled} />
+          <ProductsCard params={params} enabled={enabled} />
+        </>
+      )}
     </>
+  )
+}
+
+/** 불러오는 중, 오류를 한곳에서 다룬다. 데이터가 오면 children 을 보여준다. */
+function QueryBody<T>({ query, children }: { query: UseQueryResult<T>; children: (data: T) => ReactNode }) {
+  if (query.isPending) return <Loading label="불러오는 중입니다" />
+  if (query.isError && !query.data) return <ErrorBox error={query.error} onRetry={() => void query.refetch()} />
+  if (query.data === undefined) return null
+  return <>{children(query.data)}</>
+}
+
+function Empty() {
+  return <p className="sub t14">{EMPTY_TEXT}</p>
+}
+
+function FunnelCard({ query }: { query: UseQueryResult<StatsSummary> }) {
+  return (
+    <section className="acard col g20" aria-label="단계별 현황">
+      <div className="row between g12" style={{ alignItems: 'baseline' }}>
+        <h2 className="ah2">단계별 현황</h2>
+        <span className="t12 sub">추천 시작부터 결제까지</span>
+      </div>
+      <QueryBody query={query}>
+        {(data) =>
+          data.started === 0 ? (
+            <Empty />
+          ) : (
+            <StageBars
+              label={`단계별 현황: 추천 시작 ${data.started}, 추천 완료 ${data.completed}, 예약 ${data.reserved}, 결제 ${data.paid}`}
+              stages={[
+                { label: '추천 시작', value: data.started },
+                { label: '추천 완료', value: data.completed, note: conversionNote(data.completed, data.started, '시작') },
+                { label: '예약', value: data.reserved, note: conversionNote(data.reserved, data.completed, '완료') },
+                { label: '결제', value: data.paid, note: conversionNote(data.paid, data.reserved, '예약'), highlight: true },
+              ]}
+            />
+          )
+        }
+      </QueryBody>
+    </section>
+  )
+}
+
+function GaugeCard({ query }: { query: UseQueryResult<StatsSummary> }) {
+  return (
+    <section className="acard col g8" aria-label="전체 전환율">
+      <h2 className="ah2">전체 전환율</h2>
+      <QueryBody query={query}>
+        {(data) =>
+          data.started === 0 ? (
+            <Empty />
+          ) : (
+          <>
+            <ConversionGauge
+              value={percent(data.paid, data.started)}
+              label={`전체 전환율: 추천을 시작한 ${data.started}명 중 ${data.paid}명이 결제`}
+            />
+            <p className="t12 sub num" style={{ textAlign: 'center' }}>
+              추천을 시작한 {data.started.toLocaleString('ko-KR')}명 중 {data.paid.toLocaleString('ko-KR')}명이 결제
+            </p>
+          </>
+          )
+        }
+      </QueryBody>
+    </section>
+  )
+}
+
+function ExternalClicksCard({ query }: { query: UseQueryResult<StatsSummary> }) {
+  return (
+    <section className="acard col g4" aria-label="코레일 사이트 이동">
+      <div className="sub">코레일 사이트 이동</div>
+      <QueryBody query={query}>{(data) => <div className="fig num">{data.externalClicks.toLocaleString('ko-KR')}</div>}</QueryBody>
+      <div className="t12 sub">링크 연결 상품을 누른 횟수</div>
+    </section>
+  )
+}
+
+interface UserCardProps {
+  title: string
+  query: UseQueryResult<StatsUsers>
+  isEmpty: (data: StatsUsers) => boolean
+  children: (data: StatsUsers) => ReactNode
+}
+
+function UserCard({ title, query, isEmpty, children }: UserCardProps) {
+  return (
+    <section className="acard col g16" aria-label={title}>
+      <h2 className="ah2">{title}</h2>
+      <QueryBody query={query}>{(data) => (isEmpty(data) ? <Empty /> : children(data))}</QueryBody>
+    </section>
+  )
+}
+
+function topOption(options: { label: string; count: number; ratio: number }[]): string {
+  const top = options.reduce((best, option) => (option.count > best.count ? option : best), options[0])
+  return `${top.label} ${Math.round(top.ratio * 100)}%`
+}
+
+function QuestionCards({ params, enabled }: { params: StatsQuery; enabled: boolean }) {
+  const query = useQuery({
+    queryKey: ['admin', 'stats', 'questions', params],
+    queryFn: () => getStatsQuestions(params),
+    enabled,
+    placeholderData: keepPreviousData,
+  })
+
+  return (
+    <QueryBody query={query}>
+      {(questions) =>
+        questions.length === 0 ? (
+          <section className="acard col g16" aria-label="질문별 응답">
+            <h2 className="ah2">질문별 응답</h2>
+            <Empty />
+          </section>
+        ) : (
+          <div className="agrid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+            {questions.map((question) => (
+              <section className="acard col g16" key={question.questionCode} aria-label={question.text}>
+                <div className="row between g12" style={{ alignItems: 'baseline' }}>
+                  <h2 className="ah2">{question.text}</h2>
+                  <span className="t12 sub num">이 질문을 받은 {question.askedCount.toLocaleString('ko-KR')}명 기준</span>
+                </div>
+                {question.askedCount === 0 ? (
+                  <Empty />
+                ) : (
+                  <>
+                    <p className="t14">
+                      가장 많은 답은 <span className="m">{topOption(question.options)}</span>
+                    </p>
+                    <ShareBar
+                      label={`${question.text} 응답 비율`}
+                      items={question.options.map((option) => ({ label: option.label, count: option.count }))}
+                    />
+                  </>
+                )}
+              </section>
+            ))}
+          </div>
+        )
+      }
+    </QueryBody>
+  )
+}
+
+function ProductsCard({ params, enabled }: { params: StatsQuery; enabled: boolean }) {
+  const [ageBand, setAgeBand] = useState('')
+  const [gender, setGender] = useState('')
+  const meta = useQuery({ queryKey: ['meta', 'conditions'], queryFn: getConditionsMeta })
+  const query = useQuery({
+    queryKey: ['admin', 'stats', 'products', params, ageBand, gender],
+    queryFn: () => getStatsProducts({ ...params, ageBand: ageBand || undefined, gender: gender || undefined }),
+    enabled,
+    placeholderData: keepPreviousData,
+  })
+
+  return (
+    <section className="acard" style={{ padding: 0 }} aria-label="상품별">
+      <div className="row between g16" style={{ padding: '16px 16px 8px' }}>
+        <h2 className="ah2">상품별</h2>
+        <div className="row g8">
+          <select
+            className="input"
+            style={{ minWidth: 120, width: 'auto' }}
+            aria-label="연령대"
+            value={ageBand}
+            onChange={(event) => setAgeBand(event.target.value)}
+          >
+            <option value="">연령대 전체</option>
+            {meta.data?.ageBands.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+          <select
+            className="input"
+            style={{ minWidth: 120, width: 'auto' }}
+            aria-label="성별"
+            value={gender}
+            onChange={(event) => setGender(event.target.value)}
+          >
+            <option value="">성별 전체</option>
+            {meta.data?.genders.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div style={{ padding: query.data && query.data.length > 0 ? 0 : '0 16px 16px' }}>
+        <QueryBody query={query}>
+          {(products) =>
+            products.length === 0 ? (
+              <Empty />
+            ) : (
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th>상품명</th>
+                    <th className="r">추천 횟수</th>
+                    <th className="r">예약 수</th>
+                    <th className="r">결제 수</th>
+                    <th className="r">코레일 이동</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {products.map((product) => (
+                    <tr key={product.productId}>
+                      <td>{product.title}</td>
+                      <td className="r num m">{product.recommendedCount}</td>
+                      <td className="r num">{product.reservedCount}</td>
+                      <td className="r num">{product.paidCount}</td>
+                      <td className="r num">{product.externalClickCount}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )
+          }
+        </QueryBody>
+      </div>
+    </section>
   )
 }
