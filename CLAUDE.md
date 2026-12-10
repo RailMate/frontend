@@ -104,6 +104,8 @@ npm install          # 의존성 설치
 npm run dev          # 개발 서버 (http://localhost:5173). .env.example 을 복사해 .env 를 만들어 둔다
 npm run build        # 타입 검사 + 빌드
 npm run lint         # oxlint
+npm test             # 단위 테스트 (vitest, lib 안의 작은 함수만)
+npm run mock         # 가짜 서버 (http://localhost:8080). 실제 서버가 준비되면 scripts/mock-server.mjs 를 지운다
 ```
 
 스타일은 `src/styles/global.css` 하나에 모은 전역 CSS를 쓴다. `docs/design/gen-design.mjs`의 공통 CSS를 그대로 옮긴 것이라, 시안의 클래스 이름(`.btn`, `.card`, `.chip` 등)을 그대로 쓴다. CSS Modules나 Tailwind를 섞지 않는다.

@@ -1,5 +1,169 @@
-import { Placeholder } from '../components/Placeholder'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { ApiError, GENERIC_ERROR_MESSAGE } from '../api/client'
+import { getConditionsMeta, type ConditionsMeta } from '../api/meta'
+import { createRecommendation } from '../api/recommendations'
+import { Calendar } from '../components/Calendar'
+import { ChipGroup } from '../components/ChipGroup'
+import { ErrorBox } from '../components/ErrorBox'
+import { Loading } from '../components/Loading'
+import { formatMonthDay } from '../lib/date'
+import { useSlowFlag } from '../lib/useSlowFlag'
 
+/** 조건 입력 (/start). docs/06 2.2절 */
 export function Start() {
-  return <Placeholder title="조건 입력" stage="F2" />
+  const meta = useQuery({ queryKey: ['meta', 'conditions'], queryFn: getConditionsMeta })
+
+  return (
+    <main className="page page-card wide">
+      <h1 className="t24">여행 조건을 알려주세요</h1>
+      {meta.isPending && <Loading />}
+      {meta.isError && <ErrorBox error={meta.error} onRetry={() => void meta.refetch()} />}
+      {meta.data && <ConditionsForm meta={meta.data} />}
+    </main>
+  )
+}
+
+function ConditionsForm({ meta }: { meta: ConditionsMeta }) {
+  const navigate = useNavigate()
+  const { dateRange, maxPeople } = meta
+
+  const [travelDate, setTravelDate] = useState<string | null>(null)
+  const [undecidedChecked, setUndecidedChecked] = useState(false)
+  const [people, setPeople] = useState(Math.min(2, maxPeople))
+  const [departRegion, setDepartRegion] = useState<string | null>(null)
+  const [ageBand, setAgeBand] = useState<string | null>(null)
+  const [gender, setGender] = useState<string | null>(null)
+
+  // 예약 가능한 출발일이 없으면 "아직 정하지 않았어요"로 고정한다.
+  const undecided = dateRange === null || undecidedChecked
+  const ready =
+    (undecided || travelDate !== null) && departRegion !== null && ageBand !== null && gender !== null
+
+  const submit = useMutation({
+    mutationFn: createRecommendation,
+    onSuccess: (step) => {
+      if (step.status === 'COMPLETED') {
+        navigate(`/result/${step.sessionId}`)
+      } else {
+        // 첫 질문을 함께 넘겨 질문 화면이 바로 그려지게 한다.
+        navigate(`/questions/${step.sessionId}`, { state: { step } })
+      }
+    },
+  })
+  const slow = useSlowFlag(submit.isPending)
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    if (!ready || submit.isPending) return
+    submit.mutate({
+      travelDate: undecided ? null : travelDate,
+      people,
+      departRegion: departRegion!,
+      ageBand: ageBand!,
+      gender: gender!,
+    })
+  }
+
+  const errorMessage = submit.error
+    ? submit.error instanceof ApiError
+      ? submit.error.message
+      : GENERIC_ERROR_MESSAGE
+    : null
+
+  return (
+    <form className="cond col g32" onSubmit={handleSubmit} noValidate>
+      <div className="col g12">
+        <div className="label">여행 날짜</div>
+        {dateRange ? (
+          <>
+            <Calendar
+              min={dateRange.min}
+              max={dateRange.max}
+              value={undecided ? null : travelDate}
+              onChange={setTravelDate}
+              disabled={undecided}
+            />
+            <p className="t14 sub">
+              예약할 수 있는 출발일은 {formatMonthDay(dateRange.min)}부터 {formatMonthDay(dateRange.max)}까지예요.
+            </p>
+          </>
+        ) : (
+          <p className="notice">현재 예약 가능한 출발일이 없어 날짜 없이 추천합니다.</p>
+        )}
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={undecided}
+            disabled={dateRange === null}
+            onChange={(event) => setUndecidedChecked(event.target.checked)}
+          />
+          아직 정하지 않았어요
+        </label>
+      </div>
+
+      <div className="col g32">
+        <div className="row between">
+          <div className="label">인원</div>
+          <div className="stepper">
+            <button
+              type="button"
+              aria-label="인원 줄이기"
+              disabled={people <= 1}
+              onClick={() => setPeople((n) => Math.max(1, n - 1))}
+            >
+              −
+            </button>
+            <div className="val num" aria-live="polite">
+              {people}명
+            </div>
+            <button
+              type="button"
+              aria-label="인원 늘리기"
+              disabled={people >= maxPeople}
+              onClick={() => setPeople((n) => Math.min(maxPeople, n + 1))}
+            >
+              +
+            </button>
+          </div>
+        </div>
+
+        <div className="col g12">
+          <div className="label">출발 지역</div>
+          <ChipGroup
+            fill
+            ariaLabel="출발 지역"
+            options={meta.departRegions}
+            value={departRegion}
+            onChange={setDepartRegion}
+          />
+        </div>
+
+        <div className="col g12">
+          <div className="row g8 row-base">
+            <div className="label">나이</div>
+            <span className="t14 sub">입력하시는 분 기준</span>
+          </div>
+          <ChipGroup ariaLabel="나이" options={meta.ageBands} value={ageBand} onChange={setAgeBand} />
+        </div>
+
+        <div className="col g12">
+          <div className="label">성별</div>
+          <ChipGroup fill ariaLabel="성별" options={meta.genders} value={gender} onChange={setGender} />
+          <p className="t14 sub">나이와 성별은 서비스 개선을 위한 통계에만 사용됩니다.</p>
+        </div>
+
+        {errorMessage && (
+          <p className="notice" role="alert">
+            {errorMessage}
+          </p>
+        )}
+        {slow && <p className="t14 sub">잠시만 기다려 주세요. 서버를 깨우는 중입니다.</p>}
+        <button type="submit" className="btn btn-primary" disabled={!ready || submit.isPending}>
+          다음
+        </button>
+      </div>
+    </form>
+  )
 }

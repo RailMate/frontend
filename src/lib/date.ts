@@ -1,0 +1,66 @@
+// 서버가 주는 날짜는 `YYYY-MM-DD` 문자열이다. new Date('2026-12-19') 는 UTC 자정으로 해석되어
+// 시간대에 따라 하루가 밀릴 수 있으므로, 문자열을 직접 나눠 쓰고 요일만 UTC 달력으로 계산한다.
+
+const DOW_LABELS = ['일', '월', '화', '수', '목', '금', '토'] as const
+
+export interface Ymd {
+  year: number
+  month: number // 1~12
+  day: number
+}
+
+export function parseYmd(value: string): Ymd {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  if (!match) throw new Error(`Invalid date: ${value}`)
+  return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) }
+}
+
+export function toYmd(year: number, month: number, day: number): string {
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
+/** 0(일) ~ 6(토) */
+export function dayOfWeek(year: number, month: number, day: number): number {
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+}
+
+export function daysInMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate()
+}
+
+/** "12월 19일" */
+export function formatMonthDay(value: string): string {
+  const { month, day } = parseYmd(value)
+  return `${month}월 ${day}일`
+}
+
+/** "12월 19일 (토)" */
+export function formatDateWithDow(value: string): string {
+  const { year, month, day } = parseYmd(value)
+  return `${month}월 ${day}일 (${DOW_LABELS[dayOfWeek(year, month, day)]})`
+}
+
+/** "2026년 12월" */
+export function formatYearMonth(year: number, month: number): string {
+  return `${year}년 ${month}월`
+}
+
+/** month 에 delta 개월을 더한다. */
+export function addMonths(year: number, month: number, delta: number): { year: number; month: number } {
+  const index = year * 12 + (month - 1) + delta
+  return { year: Math.floor(index / 12), month: (index % 12) + 1 }
+}
+
+/** (year, month) 를 비교해 a<b 이면 음수, 같으면 0, a>b 이면 양수. */
+export function compareMonth(aYear: number, aMonth: number, bYear: number, bMonth: number): number {
+  return aYear * 12 + aMonth - (bYear * 12 + bMonth)
+}
+
+/** 달력 한 달: 1일 앞의 빈 칸 수와 날짜 목록. 주는 일요일부터 시작한다. */
+export function buildMonth(year: number, month: number): { leading: number; days: string[] } {
+  const total = daysInMonth(year, month)
+  const days = Array.from({ length: total }, (_, i) => toYmd(year, month, i + 1))
+  return { leading: dayOfWeek(year, month, 1), days }
+}
+
+export const DOW_HEADERS = DOW_LABELS
