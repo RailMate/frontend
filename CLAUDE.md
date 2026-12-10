@@ -99,10 +99,11 @@
 
 ## 실행 명령
 
-(프로젝트를 만든 뒤 채운다)
+```
+npm install          # 의존성 설치
+npm run dev          # 개발 서버 (http://localhost:5173). .env.example 을 복사해 .env 를 만들어 둔다
+npm run build        # 타입 검사 + 빌드
+npm run lint         # oxlint
+```
 
-```
-# 의존성 설치
-# 개발 서버 실행
-# 빌드
-```
+스타일은 `src/styles/global.css` 하나에 모은 전역 CSS를 쓴다. `docs/design/gen-design.mjs`의 공통 CSS를 그대로 옮긴 것이라, 시안의 클래스 이름(`.btn`, `.card`, `.chip` 등)을 그대로 쓴다. CSS Modules나 Tailwind를 섞지 않는다.
