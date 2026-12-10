@@ -1,9 +1,9 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError, GENERIC_ERROR_MESSAGE } from '../api/client'
 import { getConditionsMeta, type ConditionsMeta } from '../api/meta'
-import { createRecommendation } from '../api/recommendations'
+import { createRecommendation, recommendationKey } from '../api/recommendations'
 import { Calendar } from '../components/Calendar'
 import { ChipGroup } from '../components/ChipGroup'
 import { ErrorBox } from '../components/ErrorBox'
@@ -27,6 +27,7 @@ export function Start() {
 
 function ConditionsForm({ meta }: { meta: ConditionsMeta }) {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { dateRange, maxPeople } = meta
 
   const [travelDate, setTravelDate] = useState<string | null>(null)
@@ -47,8 +48,9 @@ function ConditionsForm({ meta }: { meta: ConditionsMeta }) {
       if (step.status === 'COMPLETED') {
         navigate(`/result/${step.sessionId}`)
       } else {
-        // 첫 질문을 함께 넘겨 질문 화면이 바로 그려지게 한다.
-        navigate(`/questions/${step.sessionId}`, { state: { step } })
+        // 첫 질문을 캐시에 넣어, 질문 화면이 서버를 다시 부르지 않고 바로 그려지게 한다.
+        queryClient.setQueryData(recommendationKey(step.sessionId), step)
+        navigate(`/questions/${step.sessionId}`)
       }
     },
   })
@@ -75,7 +77,7 @@ function ConditionsForm({ meta }: { meta: ConditionsMeta }) {
   return (
     <form className="cond col g32" onSubmit={handleSubmit} noValidate>
       <div className="col g12">
-        <div className="label">여행 날짜</div>
+        <div className="label">출발 희망일</div>
         {dateRange ? (
           <>
             <Calendar
@@ -87,6 +89,7 @@ function ConditionsForm({ meta }: { meta: ConditionsMeta }) {
             />
             <p className="t14 sub">
               예약할 수 있는 출발일은 {formatMonthDay(dateRange.min)}부터 {formatMonthDay(dateRange.max)}까지예요.
+              숙박 여행은 이어지는 질문에서 고를 수 있어요.
             </p>
           </>
         ) : (
