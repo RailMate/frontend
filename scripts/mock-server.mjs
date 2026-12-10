@@ -155,7 +155,12 @@ function productView(p) {
 // ---- 예약 (docs/05 5절) ----
 const reservations = new Map() // orderNo -> info
 let confirmCalls = 0 // 승인 호출 횟수(이중 호출 확인용)
-const seed = (orderNo, name, status, extra = {}) =>
+// 관리자 화면에만 내려가는 값(7.3절). 고객 응답에는 섞이지 않게 따로 둔다.
+const adminMeta = new Map() // orderNo -> { id, isDummy, cancelledAt, recommendation, payments }
+let nextId = 1
+const tossPayment = (info) => ({ provider: 'TOSS', method: '카드', amount: info.totalAmount, status: 'DONE', approvedAt: info.paidAt })
+const seed = (orderNo, name, status, extra = {}) => {
+  const { isDummy = false, cancelledAt = null, recommendation = null, ...info } = extra
   reservations.set(orderNo, {
     orderNo, status, payable: status === 'RESERVED', productId: 12, productTitle: PRODUCTS[12].title, productImageUrl: null,
     departDate: '2026-12-19', durationLabel: '당일', bookerName: name, bookerPhone: '01012345678',
@@ -163,13 +168,37 @@ const seed = (orderNo, name, status, extra = {}) =>
       { label: '만 12세 이상', unitPrice: 59000, quantity: 2, amount: 118000 },
       { label: '만 12세 미만', unitPrice: 54000, quantity: 1, amount: 54000 },
     ],
-    totalPeople: 3, totalAmount: 172000, reservedAt: '2026-12-09T15:30:00+09:00', paidAt: null, ...extra,
+    totalPeople: 3, totalAmount: 172000, reservedAt: '2026-12-09T15:30:00+09:00', paidAt: null, ...info,
   })
+  const created = reservations.get(orderNo)
+  adminMeta.set(orderNo, {
+    id: nextId++, isDummy, cancelledAt: status === 'CANCELLED' ? cancelledAt ?? created.reservedAt : null, recommendation,
+    payments: status === 'PAID' ? [tossPayment(created)] : [],
+  })
+}
 // 시험용 예약: 조회 화면에서 상태별 모양을 볼 수 있다
 seed('KN261209-PAID01', '김결제', 'PAID', { paidAt: '2026-12-09T15:32:10+09:00' })
 seed('KN261209-CANC01', '박취소', 'CANCELLED')
 seed('KN261209-OLD001', '이지난', 'RESERVED', { payable: false, departDate: '2026-12-01' })
 seed('KN261209-WAIT01', '최대기', 'RESERVED')
+// 목록·검색·쪽 넘기기 시험용 예약 46건(더미 6건 포함). 최신 예약이 먼저 보인다.
+{
+  const names = ['홍길동', '김영희', '이철수', '박민수', '최지은', '정다은', '강하늘', '조민재']
+  const titles = [PRODUCTS[12].title, PRODUCTS[13].title, PRODUCTS[14].title]
+  const statuses = ['RESERVED', 'PAID', 'PAID', 'CANCELLED']
+  for (let i = 0; i < 46; i++) {
+    const status = statuses[i % statuses.length]
+    const at = new Date(Date.UTC(2026, 11, 9, 6, 30) - i * 5 * 3600_000).toISOString()
+    const total = [59000, 118000, 172000, 98000][i % 4]
+    seed(`KN2612${String(9 - Math.floor(i / 6)).padStart(2, '0')}-T${String(i).padStart(5, '0')}`, names[i % names.length], status, {
+      productId: 12 + (i % 3), productTitle: titles[i % 3], departDate: ['2026-12-19', '2026-12-26', '2027-01-09'][i % 3],
+      bookerPhone: `0101234${String(1000 + i)}`, totalPeople: 1 + (i % 4), totalAmount: total, reservedAt: at,
+      paidAt: status === 'PAID' ? new Date(Date.parse(at) + 120_000).toISOString() : null, payable: status === 'RESERVED',
+      isDummy: i % 8 === 7,
+      recommendation: i % 3 === 0 ? { sessionId: SESSION_ID, ageBand: 'A30', gender: 'FEMALE', departRegion: 'CAPITAL' } : null,
+    })
+  }
+}
 
 function newOrderNo() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -210,6 +239,42 @@ function createReservation(body) {
     reservedAt: new Date().toISOString(),
   })
   return { status: 201, body: reservations.get(orderNo) }
+}
+
+const ADMIN_PASSWORD = process.env.MOCK_ADMIN_PASSWORD ?? 'admin1234'
+let tokenEpoch = 1
+
+const kstDate = (iso) => new Date(Date.parse(iso) + 9 * 3600_000).toISOString().slice(0, 10)
+
+function adminRow(info) {
+  const meta = adminMeta.get(info.orderNo)
+  return {
+    id: meta.id, orderNo: info.orderNo, bookerName: info.bookerName, bookerPhone: info.bookerPhone, productTitle: info.productTitle,
+    departDate: info.departDate, totalPeople: info.totalPeople, totalAmount: info.totalAmount, status: info.status,
+    reservedAt: info.reservedAt, isDummy: meta.isDummy,
+  }
+}
+
+function adminDetail(orderNo) {
+  const meta = adminMeta.get(orderNo)
+  return { ...reservations.get(orderNo), id: meta.id, isDummy: meta.isDummy, cancelledAt: meta.cancelledAt, recommendation: meta.recommendation, payments: meta.payments }
+}
+
+function listAdmin(q) {
+  const keyword = (q.get('keyword') ?? '').trim().toLowerCase()
+  const rows = [...reservations.values()]
+    .filter((r) => {
+      if (adminMeta.get(r.orderNo).isDummy && q.get('includeDummy') !== 'true') return false
+      if (keyword && ![r.orderNo, r.bookerName, r.productTitle].some((v) => v.toLowerCase().includes(keyword))) return false
+      if (q.get('status') && r.status !== q.get('status')) return false
+      if (q.get('from') && kstDate(r.reservedAt) < q.get('from')) return false
+      if (q.get('to') && kstDate(r.reservedAt) > q.get('to')) return false
+      return true
+    })
+    .sort((a, b) => Date.parse(b.reservedAt) - Date.parse(a.reservedAt))
+  const page = Math.max(0, Number(q.get('page') ?? 0) || 0)
+  const size = Math.min(100, Math.max(1, Number(q.get('size') ?? 20) || 20))
+  return { content: rows.slice(page * size, (page + 1) * size).map(adminRow), page, size, totalElements: rows.length }
 }
 
 function send(res, status, body) {
@@ -296,7 +361,7 @@ createServer(async (req, res) => {
   if (req.method === 'POST' && pathname === '/api/reservations/lookup') {
     const body = (await readBody(req)) ?? {}
     const found = reservations.get(String(body.orderNo ?? '').trim().toUpperCase())
-    if (!found || found.bookerName !== String(body.bookerName ?? '').trim()) {
+    if (!found || adminMeta.get(found.orderNo).isDummy || found.bookerName !== String(body.bookerName ?? '').trim()) {
       return send(res, 404, { code: 'NOT_FOUND', message: '예약 정보를 찾을 수 없습니다. 주문번호와 이름을 확인해 주세요.' })
     }
     return send(res, 200, found)
@@ -320,7 +385,55 @@ createServer(async (req, res) => {
     found.status = 'PAID'
     found.payable = false
     found.paidAt = new Date().toISOString()
+    adminMeta.get(found.orderNo).payments.push(tossPayment(found))
     return send(res, 200, found)
+  }
+
+  // ---- 관리자 (docs/05 7절) ----
+  // 로그인: admin / admin1234 (환경변수 MOCK_ADMIN_PASSWORD 로 바꿀 수 있다). GET /__expire-admin 을 부르면 발급된 토큰이 모두 만료된다.
+  if (req.method === 'POST' && pathname === '/api/admin/login') {
+    const body = (await readBody(req)) ?? {}
+    if (body.username !== 'admin' || body.password !== ADMIN_PASSWORD) {
+      return send(res, 401, { code: 'UNAUTHORIZED', message: '아이디 또는 비밀번호가 올바르지 않습니다.' })
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    return send(res, 200, { accessToken: `mock-admin-token-${tokenEpoch}`, expiresIn: 28800 })
+  }
+
+  if (pathname.startsWith('/api/admin/')) {
+    if (req.headers.authorization !== `Bearer mock-admin-token-${tokenEpoch}`) {
+      return send(res, 401, { code: 'UNAUTHORIZED', message: '로그인이 필요합니다.' })
+    }
+
+    if (req.method === 'GET' && pathname === '/api/admin/reservations') return send(res, 200, listAdmin(new URL(req.url, 'http://x').searchParams))
+
+    const am = pathname.match(/^\/api\/admin\/reservations\/([0-9]+)(\/status)?$/)
+    if (am) {
+      const orderNo = [...adminMeta].find(([, meta]) => meta.id === Number(am[1]))?.[0]
+      if (!orderNo) return send(res, 404, { code: 'NOT_FOUND', message: '예약을 찾을 수 없습니다.' })
+      if (req.method === 'GET' && !am[2]) return send(res, 200, adminDetail(orderNo))
+      if (req.method === 'PATCH' && am[2]) {
+        const target = (await readBody(req))?.status
+        const info = reservations.get(orderNo)
+        const meta = adminMeta.get(orderNo)
+        await new Promise((resolve) => setTimeout(resolve, 400))
+        const allowed = (info.status === 'RESERVED' && (target === 'PAID' || target === 'CANCELLED')) || (info.status === 'PAID' && target === 'CANCELLED')
+        if (!allowed) return send(res, 409, { code: 'INVALID_TRANSITION', message: '현재 상태에서는 바꿀 수 없는 상태입니다.' })
+        if (target === 'PAID') {
+          info.paidAt = new Date().toISOString()
+          meta.payments.push({ provider: 'ADMIN', method: null, amount: info.totalAmount, status: 'DONE', approvedAt: info.paidAt })
+        } else {
+          meta.cancelledAt = new Date().toISOString()
+        }
+        info.status = target
+        info.payable = false
+        return send(res, 200, adminDetail(orderNo))
+      }
+    }
+  }
+  if (req.method === 'GET' && pathname === '/__expire-admin') {
+    tokenEpoch += 1
+    return send(res, 200, { tokenEpoch })
   }
 
   if (req.method === 'GET' && pathname === '/__confirm-calls') return send(res, 200, { confirmCalls })

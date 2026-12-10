@@ -1,4 +1,4 @@
-import { getAdminToken } from '../lib/storage'
+import { clearAdminToken, getAdminToken } from '../lib/storage'
 
 // 서버 주소는 코드에 적지 않고 환경변수로만 쓴다.
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
@@ -6,6 +6,9 @@ const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
 if (!BASE_URL) {
   console.error('VITE_API_BASE_URL 이 설정되지 않았습니다. .env.example 을 참고하세요.')
 }
+
+/** 관리자 토큰이 없거나 만료되어 서버가 401 을 줬을 때 window 로 보내는 이벤트(docs/06 3.1절). */
+export const ADMIN_UNAUTHORIZED_EVENT = 'admin-unauthorized'
 
 export const GENERIC_ERROR_MESSAGE = '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.'
 
@@ -66,7 +69,8 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json; charset=utf-8'
 
-  if (path.startsWith('/api/admin/') && path !== '/api/admin/login') {
+  const isAdminCall = path.startsWith('/api/admin/') && path !== '/api/admin/login'
+  if (isAdminCall) {
     const token = getAdminToken()
     if (token) headers.Authorization = `Bearer ${token}`
   }
@@ -85,6 +89,11 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   }
 
   const data = await readJson(response)
+
+  if (response.status === 401 && isAdminCall) {
+    clearAdminToken()
+    window.dispatchEvent(new Event(ADMIN_UNAUTHORIZED_EVENT))
+  }
 
   if (!response.ok) {
     const payload = (data ?? {}) as { code?: unknown; message?: unknown }

@@ -5,9 +5,9 @@ body{margin:0}
 h1,h2,h3,p,ol{margin:0}
 h1,h2{font-weight:700;line-height:1.35;text-wrap:balance}
 a{color:var(--navy);text-decoration:none}
-button,input{font-family:inherit}
+button,input,select{font-family:inherit}
 button{cursor:pointer}
-a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 
 /* 틀 */
 .screen{position:relative;min-height:100vh;display:flex;flex-direction:column;background:var(--card);color:var(--ink);font-family:'IBM Plex Sans KR',system-ui,sans-serif;font-size:16px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
@@ -261,3 +261,12 @@ button.sess.sess-on:hover{border-color:var(--navy)}
 /* 결제 (F5) */
 .modal .btn{width:100%;margin-top:12px}
 .pay-widget{margin:0 -8px;min-height:8px}
+
+/* 관리자 (F6) */
+.alogin{align-items:center;justify-content:center}
+.alogin-card{width:360px;padding:32px 24px}
+.admin .input{width:100%}
+.admin select.input{padding-right:8px}
+.row-link{cursor:pointer}
+.cell-title{max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.admin .state{padding:32px 0}

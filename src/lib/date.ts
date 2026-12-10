@@ -93,3 +93,23 @@ export function formatKstDateTime(iso: string): string {
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
   return `${get('year')}년 ${get('month')}월 ${get('day')}일 ${get('hour')}:${get('minute')}`
 }
+
+/** 관리자 표용 짧은 시각 "12.09 15:30" (한국 시간) */
+export function formatKstShort(iso: string): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Seoul',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(iso))
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+  return `${get('month')}.${get('day')} ${get('hour')}:${get('minute')}`
+}
+
+/** "2026-12-19" → "12.19" */
+export function formatShortDate(value: string): string {
+  const { month, day } = parseYmd(value)
+  return `${String(month).padStart(2, '0')}.${String(day).padStart(2, '0')}`
+}

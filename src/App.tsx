@@ -1,4 +1,5 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { AdminLayout } from './admin/AdminLayout'
 import { AdminLogin } from './admin/AdminLogin'
 import { AdminReservationDetail } from './admin/AdminReservationDetail'
 import { AdminReservations } from './admin/AdminReservations'
@@ -34,11 +35,14 @@ export function App() {
         <Route path="*" element={<NotFound />} />
       </Route>
 
-      {/* 관리자 화면: 고객 틀(상단 바)을 쓰지 않는다. 인증 확인은 F6에서 붙인다. */}
+      {/* 관리자 화면: 고객 틀(상단 바)을 쓰지 않는다. 로그인 외에는 AdminLayout 이 토큰을 확인한다. */}
       <Route path="admin/login" element={<AdminLogin />} />
-      <Route path="admin/reservations" element={<AdminReservations />} />
-      <Route path="admin/reservations/:id" element={<AdminReservationDetail />} />
-      <Route path="admin/stats" element={<AdminStats />} />
+      <Route path="admin" element={<AdminLayout />}>
+        <Route index element={<Navigate to="reservations" replace />} />
+        <Route path="reservations" element={<AdminReservations />} />
+        <Route path="reservations/:id" element={<AdminReservationDetail />} />
+        <Route path="stats" element={<AdminStats />} />
+      </Route>
     </Routes>
   )
 }

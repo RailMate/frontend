@@ -7,6 +7,8 @@ import {
   diffDays,
   formatFullDate,
   formatKstDateTime,
+  formatKstShort,
+  formatShortDate,
   formatDateWithDow,
   formatMonthDay,
   parseYmd,
@@ -59,5 +61,16 @@ describe('date (F4)', () => {
     expect(formatKstDateTime('2026-12-09T15:30:00+09:00')).toBe('2026년 12월 9일 15:30')
     expect(formatKstDateTime('2026-12-09T06:32:00Z')).toBe('2026년 12월 9일 15:32')
     expect(formatKstDateTime('2026-12-09T15:00:00Z')).toBe('2026년 12월 10일 00:00')
+  })
+})
+
+describe('admin table formats', () => {
+  it('shows a KST short time', () => {
+    expect(formatKstShort('2026-12-09T15:30:00+09:00')).toBe('12.09 15:30')
+    expect(formatKstShort('2026-12-09T20:30:00Z')).toBe('12.10 05:30')
+  })
+
+  it('shows a short date without shifting the day', () => {
+    expect(formatShortDate('2026-12-19')).toBe('12.19')
   })
 })
