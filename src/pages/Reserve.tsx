@@ -7,7 +7,8 @@ import { createReservation } from '../api/reservations'
 import { ErrorBox } from '../components/ErrorBox'
 import { Loading } from '../components/Loading'
 import { ProductImage } from '../components/ProductImage'
-import { readCarryQuery } from '../lib/carryQuery'
+import { formatPhoneInput } from '../lib/phone'
+import { buildCarryQuery, readCarryQuery } from '../lib/carryQuery'
 import { formatDateWithDow } from '../lib/date'
 import { formatWon } from '../lib/money'
 import { quantityText } from '../lib/quantity'
@@ -155,6 +156,8 @@ function ReserveForm({ product }: { product: ProductDetail }) {
     })
   }
 
+  const backQuery = buildCarryQuery({ sessionId: carry.sessionId, people: carry.people, date: carry.date })
+
   const errorMessage = submit.error
     ? submit.error instanceof ApiError
       ? submit.error.message
@@ -164,6 +167,9 @@ function ReserveForm({ product }: { product: ProductDetail }) {
   return (
     <form className="page split" onSubmit={handleSubmit} noValidate>
       <div className="split-main">
+        <Link className="back-link" to={`/products/${product.id}${backQuery}`}>
+          ← 상품 상세로
+        </Link>
         <h1 className="t24 o1">예약하기</h1>
 
         <div className="col g12 o3">
@@ -232,7 +238,6 @@ function ReserveForm({ product }: { product: ProductDetail }) {
 
         <div className="col g12 o5">
           <h2 className="t18">예약자 정보</h2>
-          <div className="notice">시제품입니다. 실제 개인정보를 입력하지 마세요.</div>
           <div className="field">
             <label htmlFor="bookerName">이름</label>
             <input
@@ -261,7 +266,7 @@ function ReserveForm({ product }: { product: ProductDetail }) {
               autoComplete="off"
               value={bookerPhone}
               aria-invalid={showPhoneError ? true : undefined}
-              onChange={(event) => setBookerPhone(event.target.value.replace(/[^0-9-]/g, ''))}
+              onChange={(event) => setBookerPhone(formatPhoneInput(event.target.value))}
               onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
             />
             {showPhoneError && <span className="field-error">{phoneError}</span>}

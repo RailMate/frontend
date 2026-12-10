@@ -79,6 +79,11 @@ function ProductView({ product }: { product: Product }) {
   return (
     <main className="page split">
       <div className="split-main">
+        {carry.sessionId && (
+          <Link className="back-link" to={`/result/${carry.sessionId}`}>
+            ← 추천 결과로
+          </Link>
+        )}
         <ProductImage url={product.imageUrl} className="pic-hero o1" />
         <div className="col g8 o2">
           <h1 className="t24">{product.title}</h1>
