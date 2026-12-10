@@ -154,6 +154,7 @@ function productView(p) {
 
 // ---- 예약 (docs/05 5절) ----
 const reservations = new Map() // orderNo -> info
+let confirmCalls = 0 // 승인 호출 횟수(이중 호출 확인용)
 const seed = (orderNo, name, status, extra = {}) =>
   reservations.set(orderNo, {
     orderNo, status, payable: status === 'RESERVED', productId: 12, productTitle: PRODUCTS[12].title, productImageUrl: null,
@@ -300,6 +301,29 @@ createServer(async (req, res) => {
     }
     return send(res, 200, found)
   }
+
+  if (req.method === 'POST' && pathname === '/api/payments/confirm') {
+    const body = (await readBody(req)) ?? {}
+    const found = reservations.get(String(body.orderId ?? ''))
+    if (!found) return send(res, 404, { code: 'NOT_FOUND', message: '예약 정보를 찾을 수 없습니다.' })
+    confirmCalls += 1
+    if (found.status === 'PAID') return send(res, 200, found)
+    if (found.status === 'CANCELLED') return send(res, 409, { code: 'RESERVATION_CANCELLED', message: '취소된 예약입니다.' })
+    if (body.amount !== found.totalAmount) {
+      return send(res, 400, { code: 'AMOUNT_MISMATCH', message: '결제 금액이 예약 금액과 다릅니다.' })
+    }
+    // 시험용: paymentKey 가 fail 로 시작하면 토스가 승인을 거절한 것처럼 응답한다.
+    if (String(body.paymentKey ?? '').startsWith('fail')) {
+      return send(res, 402, { code: 'PAYMENT_FAILED', message: '카드 한도를 초과했습니다.' })
+    }
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    found.status = 'PAID'
+    found.payable = false
+    found.paidAt = new Date().toISOString()
+    return send(res, 200, found)
+  }
+
+  if (req.method === 'GET' && pathname === '/__confirm-calls') return send(res, 200, { confirmCalls })
 
   if (req.method === 'POST' && new RegExp('^/api/products/[0-9]+/external-click$').test(pathname)) {
     console.log('external-click', pathname)

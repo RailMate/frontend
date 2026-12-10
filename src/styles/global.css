@@ -257,3 +257,7 @@ button.sess.sess-on:hover{border-color:var(--navy)}
 }
 .start{align-items:flex-start}
 .btn-copy{min-width:64px}
+
+/* 결제 (F5) */
+.modal .btn{width:100%;margin-top:12px}
+.pay-widget{margin:0 -8px;min-height:8px}

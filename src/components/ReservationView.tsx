@@ -4,14 +4,12 @@ import type { ReservationInfo, ReservationStatus } from '../api/reservations'
 import { formatFullDate, formatKstDateTime } from '../lib/date'
 import { formatWon } from '../lib/money'
 import { quantityText } from '../lib/quantity'
+import { PayPanel } from './PayPanel'
 
 interface ReservationViewProps {
   reservation: ReservationInfo
   /** 화면 제목 단계. 예약 완료 화면은 h1, 조회 화면의 결과는 h2 */
   headingLevel?: 'h1' | 'h2'
-  /** 결제하기 버튼 동작. 없으면(결제 연동 전) 버튼을 비활성화해 보여준다. */
-  onPay?: () => void
-  paying?: boolean
 }
 
 const STATUS_VIEW: Record<ReservationStatus, { tag: string; tagClass: string; title: string }> = {
@@ -21,7 +19,7 @@ const STATUS_VIEW: Record<ReservationStatus, { tag: string; tagClass: string; ti
 }
 
 /** 예약 내용 카드. 예약 완료 화면과 예약 조회 결과가 같이 쓴다(docs/06 2.7, 2.10절). */
-export function ReservationView({ reservation, headingLevel = 'h1', onPay, paying = false }: ReservationViewProps) {
+export function ReservationView({ reservation, headingLevel = 'h1' }: ReservationViewProps) {
   const [copied, setCopied] = useState(false)
   const view = STATUS_VIEW[reservation.status]
   const Heading = headingLevel
@@ -87,9 +85,7 @@ export function ReservationView({ reservation, headingLevel = 'h1', onPay, payin
 
       {reservation.status === 'RESERVED' &&
         (reservation.payable ? (
-          <button type="button" className="btn btn-primary" disabled={!onPay || paying} onClick={onPay}>
-            결제하기
-          </button>
+          <PayPanel reservation={reservation} />
         ) : (
           <p className="t14 sub">출발일이 지나 결제할 수 없는 예약입니다.</p>
         ))}
