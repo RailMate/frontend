@@ -4,6 +4,9 @@ import {
   buildMonth,
   compareMonth,
   daysInMonth,
+  diffDays,
+  formatFullDate,
+  formatKstDateTime,
   formatDateWithDow,
   formatMonthDay,
   parseYmd,
@@ -37,5 +40,24 @@ describe('date', () => {
     expect(dec.leading).toBe(2)
     expect(dec.days[0]).toBe('2026-12-01')
     expect(dec.days).toHaveLength(31)
+  })
+})
+
+
+describe('date (F4)', () => {
+  it('formats a full date with the weekday', () => {
+    expect(formatFullDate('2026-12-19')).toBe('2026년 12월 19일 (토)')
+  })
+
+  it('counts calendar days between dates', () => {
+    expect(diffDays('2026-12-19', '2026-12-26')).toBe(7)
+    expect(diffDays('2026-12-19', '2026-12-12')).toBe(-7)
+    expect(diffDays('2026-12-31', '2027-01-01')).toBe(1)
+  })
+
+  it('shows server timestamps in Seoul time', () => {
+    expect(formatKstDateTime('2026-12-09T15:30:00+09:00')).toBe('2026년 12월 9일 15:30')
+    expect(formatKstDateTime('2026-12-09T06:32:00Z')).toBe('2026년 12월 9일 15:32')
+    expect(formatKstDateTime('2026-12-09T15:00:00Z')).toBe('2026년 12월 10일 00:00')
   })
 })

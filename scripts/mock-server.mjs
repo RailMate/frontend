@@ -84,6 +84,133 @@ const RESULT_ITEMS = [
   },
 ]
 
+// ---- 상품 상세 (docs/05 4.1절) ----
+// 12: 연령별 가격 / 13: 가격표 없음(sessionPriced) / 14: 객실 인원별 숙박 / 16: 예약 가능한 회차 없음 / 90: 코레일 열차 / 그 외: 404
+const PRODUCTS = {
+  12: {
+    id: 12, title: '잣향기 따라 힐링여행 잣향기 푸른숲', hashtags: '#가평#잣향기푸른숲#떡체험', imageUrl: 'data:image/svg+xml,' + svg,
+    durationLabel: '당일', trainType: 'REGULAR',
+    itinerary: '08:10 청량리역 출발\n10:00 가평역 도착, 연계 차량 이동\n10:30 잣향기 푸른숲 산책\n12:00 중식\n13:30 떡 만들기 체험\n17:30 가평역 출발, 청량리역 도착',
+    included: '왕복 열차비, 연계 차량비, 입장료, 중식',
+    bookingType: 'INTERNAL', externalUrl: null, saleUnit: 'PERSON', sessionPriced: false,
+    prices: [
+      { code: 'ADULT', label: '만 12세 이상', amount: 59000, personsPerUnit: 1 },
+      { code: 'CHILD', label: '만 12세 미만', amount: 54000, personsPerUnit: 1 },
+      { code: 'SENIOR', label: '만 65세 이상', amount: 56000, personsPerUnit: 1 },
+    ],
+    sessions: [
+      { id: 300, departDate: '2026-12-12', adultPrice: 59000, base: 6, status: 'AVAILABLE', confirmed: true },
+      { id: 301, departDate: '2026-12-19', adultPrice: 59000, base: 18, status: 'AVAILABLE', confirmed: false },
+      { id: 302, departDate: '2026-12-26', adultPrice: 59000, base: 0, status: 'CLOSED', confirmed: false },
+    ],
+  },
+  13: {
+    id: 13, title: '도라산역, 평화를 다시 잇다 (가격표 없음)', hashtags: '#파주#도라산', imageUrl: null,
+    durationLabel: '당일', trainType: 'TOUR', itinerary: '', included: '',
+    bookingType: 'INTERNAL', externalUrl: null, saleUnit: 'PERSON', sessionPriced: true,
+    prices: [{ code: 'ADULT', label: '성인', amount: 49000, personsPerUnit: 1 }],
+    sessions: [
+      { id: 311, departDate: '2026-12-19', adultPrice: 49000, base: 45, status: 'AVAILABLE', confirmed: true },
+      { id: 312, departDate: '2027-01-09', adultPrice: 52000, base: 30, status: 'AVAILABLE', confirmed: false },
+    ],
+  },
+  14: {
+    id: 14, title: '겨울 바다 열차 1박 2일', hashtags: '#강릉#바다#1박2일', imageUrl: null,
+    durationLabel: '1박 2일', trainType: 'KTX', itinerary: '1일차 강릉 도착, 해변 산책\n2일차 시장 구경 후 귀가', included: '왕복 KTX, 숙박 1박',
+    bookingType: 'INTERNAL', externalUrl: null, saleUnit: 'ROOM', sessionPriced: false,
+    prices: [
+      { code: 'R1', label: '1인 1실', amount: 189000, personsPerUnit: 1 },
+      { code: 'R2', label: '2인 1실', amount: 149000, personsPerUnit: 2 },
+    ],
+    sessions: [{ id: 321, departDate: '2026-12-20', adultPrice: 149000, base: 5, status: 'AVAILABLE', confirmed: false }],
+  },
+  16: {
+    id: 16, title: '곧 마감되는 여행 (예약 가능 회차 없음)', hashtags: '', imageUrl: null,
+    durationLabel: '당일', trainType: 'REGULAR', itinerary: '일정 준비 중', included: '',
+    bookingType: 'INTERNAL', externalUrl: null, saleUnit: 'PERSON', sessionPriced: false,
+    prices: [], sessions: [{ id: 331, departDate: '2026-12-26', adultPrice: 39000, base: 0, status: 'CLOSED', confirmed: false }],
+  },
+  90: {
+    id: 90, title: '백두대간협곡열차', hashtags: '#분천#철암#협곡열차', imageUrl: null,
+    durationLabel: '당일', trainType: 'TOUR', itinerary: '', included: '',
+    bookingType: 'EXTERNAL_LINK', externalUrl: 'https://www.korail.com/tour/main', saleUnit: 'PERSON', sessionPriced: false,
+    prices: [], sessions: [],
+  },
+}
+
+// 회차별로 시제품에서 받은 예약 인원 (서버를 다시 켜면 초기화된다)
+const reservedBySession = new Map()
+const seatsLeft = (sess) => Math.max(0, sess.base - (reservedBySession.get(sess.id) ?? 0))
+
+function productView(p) {
+  return {
+    ...p,
+    sessions: p.sessions.map(({ base, ...sess }) => {
+      const availableSeats = seatsLeft({ ...sess, base })
+      return { ...sess, availableSeats, bookable: sess.status === 'AVAILABLE' && availableSeats > 0 }
+    }),
+  }
+}
+
+// ---- 예약 (docs/05 5절) ----
+const reservations = new Map() // orderNo -> info
+const seed = (orderNo, name, status, extra = {}) =>
+  reservations.set(orderNo, {
+    orderNo, status, payable: status === 'RESERVED', productId: 12, productTitle: PRODUCTS[12].title, productImageUrl: null,
+    departDate: '2026-12-19', durationLabel: '당일', bookerName: name, bookerPhone: '01012345678',
+    items: [
+      { label: '만 12세 이상', unitPrice: 59000, quantity: 2, amount: 118000 },
+      { label: '만 12세 미만', unitPrice: 54000, quantity: 1, amount: 54000 },
+    ],
+    totalPeople: 3, totalAmount: 172000, reservedAt: '2026-12-09T15:30:00+09:00', paidAt: null, ...extra,
+  })
+// 시험용 예약: 조회 화면에서 상태별 모양을 볼 수 있다
+seed('KN261209-PAID01', '김결제', 'PAID', { paidAt: '2026-12-09T15:32:10+09:00' })
+seed('KN261209-CANC01', '박취소', 'CANCELLED')
+seed('KN261209-OLD001', '이지난', 'RESERVED', { payable: false, departDate: '2026-12-01' })
+seed('KN261209-WAIT01', '최대기', 'RESERVED')
+
+function newOrderNo() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  let tail = ''
+  for (let i = 0; i < 6; i++) tail += chars[Math.floor(Math.random() * chars.length)]
+  return 'KN261210-' + tail
+}
+
+const bad = (message) => ({ status: 400, body: { code: 'VALIDATION', message } })
+
+function createReservation(body) {
+  const product = body && PRODUCTS[body.productId]
+  if (!product || product.bookingType !== 'INTERNAL') return bad('예약할 수 없는 상품입니다.')
+  const sess = product.sessions.find((x) => x.id === body.departureSessionId)
+  if (!sess) return bad('출발일을 확인해 주세요.')
+  if (sess.status !== 'AVAILABLE') return { status: 409, body: { code: 'SESSION_CLOSED', message: '마감된 출발일입니다.' } }
+  if (!Array.isArray(body.items) || body.items.length < 1) return bad('인원을 선택해 주세요.')
+  const lines = []
+  let people = 0
+  for (const it of body.items) {
+    const price = product.prices.find((x) => x.code === it.priceCode)
+    if (!price || !Number.isInteger(it.quantity) || it.quantity < 1) return bad('가격 종류와 수량을 확인해 주세요.')
+    const unit = product.sessionPriced ? sess.adultPrice : price.amount
+    lines.push({ label: price.label, unitPrice: unit, quantity: it.quantity, amount: unit * it.quantity })
+    people += it.quantity * price.personsPerUnit
+  }
+  if (people < 1) return bad('인원을 1명 이상 선택해 주세요.')
+  const name = typeof body.bookerName === 'string' ? body.bookerName.trim() : ''
+  if (name.length < 2 || name.length > 50) return bad('예약자 이름은 2자 이상 50자 이하로 입력해 주세요.')
+  const phone = typeof body.bookerPhone === 'string' ? body.bookerPhone.replace(/\D/g, '') : ''
+  if (phone.length < 9 || phone.length > 11) return bad('연락처를 정확히 입력해 주세요.')
+  if (people > seatsLeft(sess)) return { status: 409, body: { code: 'SOLD_OUT', message: '남은 좌석이 부족합니다.' } }
+  reservedBySession.set(sess.id, (reservedBySession.get(sess.id) ?? 0) + people)
+  const orderNo = newOrderNo()
+  seed(orderNo, name, 'RESERVED', {
+    productId: product.id, productTitle: product.title, departDate: sess.departDate, durationLabel: product.durationLabel,
+    bookerPhone: phone, items: lines, totalPeople: people, totalAmount: lines.reduce((a, l) => a + l.amount, 0),
+    reservedAt: new Date().toISOString(),
+  })
+  return { status: 201, body: reservations.get(orderNo) }
+}
+
 function send(res, status, body) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -151,6 +278,27 @@ createServer(async (req, res) => {
       const items = session.mode === 'empty' ? [] : RESULT_ITEMS
       return send(res, 200, { sessionId: SESSION_ID, conditions: { travelDate: '2026-12-19', people: 2 }, items })
     }
+  }
+
+  const pm = pathname.match(new RegExp('^/api/products/([0-9]+)$'))
+  if (req.method === 'GET' && pm) {
+    const p = PRODUCTS[Number(pm[1])]
+    if (!p) return send(res, 404, { code: 'NOT_FOUND', message: '판매가 종료된 상품입니다.' })
+    return send(res, 200, productView(p))
+  }
+
+  if (req.method === 'POST' && pathname === '/api/reservations') {
+    const result = createReservation(await readBody(req))
+    return send(res, result.status, result.body)
+  }
+
+  if (req.method === 'POST' && pathname === '/api/reservations/lookup') {
+    const body = (await readBody(req)) ?? {}
+    const found = reservations.get(String(body.orderNo ?? '').trim().toUpperCase())
+    if (!found || found.bookerName !== String(body.bookerName ?? '').trim()) {
+      return send(res, 404, { code: 'NOT_FOUND', message: '예약 정보를 찾을 수 없습니다. 주문번호와 이름을 확인해 주세요.' })
+    }
+    return send(res, 200, found)
   }
 
   if (req.method === 'POST' && new RegExp('^/api/products/[0-9]+/external-click$').test(pathname)) {

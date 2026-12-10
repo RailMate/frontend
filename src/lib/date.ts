@@ -64,3 +64,32 @@ export function buildMonth(year: number, month: number): { leading: number; days
 }
 
 export const DOW_HEADERS = DOW_LABELS
+
+/** "2026년 12월 19일 (토)" */
+export function formatFullDate(value: string): string {
+  const { year, month, day } = parseYmd(value)
+  return `${year}년 ${month}월 ${day}일 (${DOW_LABELS[dayOfWeek(year, month, day)]})`
+}
+
+/** 두 날짜 사이의 일수 차이(b - a). 시간대와 무관하게 달력 날짜끼리만 비교한다. */
+export function diffDays(a: string, b: string): number {
+  const pa = parseYmd(a)
+  const pb = parseYmd(b)
+  const ms = Date.UTC(pb.year, pb.month - 1, pb.day) - Date.UTC(pa.year, pa.month - 1, pa.day)
+  return Math.round(ms / 86_400_000)
+}
+
+/** 서버가 준 ISO 시각(오프셋 포함)을 한국 시간으로 "2026년 12월 9일 15:32" 로 보여준다. */
+export function formatKstDateTime(iso: string): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(iso))
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+  return `${get('year')}년 ${get('month')}월 ${get('day')}일 ${get('hour')}:${get('minute')}`
+}

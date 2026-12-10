@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { recordExternalClick } from '../api/products'
 import { ApiError } from '../api/client'
 import { getRecommendationResult, type ResultItem } from '../api/recommendations'
 import { ErrorBox } from '../components/ErrorBox'
+import { ExternalLinkButton } from '../components/ExternalLinkButton'
 import { Loading } from '../components/Loading'
+import { ProductImage } from '../components/ProductImage'
 import { buildCarryQuery } from '../lib/carryQuery'
 import { formatDateWithDow } from '../lib/date'
 import { formatWon } from '../lib/money'
@@ -95,18 +95,6 @@ export function Result() {
   )
 }
 
-function ProductImage({ url }: { url: string | null }) {
-  const [failed, setFailed] = useState(false)
-  if (!url || failed) {
-    return <div className="pic">이미지 준비 중</div>
-  }
-  return (
-    <div className="pic">
-      <img src={url} alt="" loading="lazy" onError={() => setFailed(true)} />
-    </div>
-  )
-}
-
 function ResultCard({ item, carry, sessionId }: { item: ResultItem; carry: string; sessionId: string }) {
   const session = item.nearestSession
   const external = item.bookingType === 'EXTERNAL_LINK'
@@ -128,18 +116,7 @@ function ResultCard({ item, carry, sessionId }: { item: ResultItem; carry: strin
               코레일 사이트에서 예매하는 열차입니다. 가격과 출발일은 코레일 사이트에서 확인해 주세요.
             </p>
             {item.externalUrl && (
-              <a
-                className="btn btn-primary"
-                href={item.externalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => {
-                  // 이동 기록은 실패해도 이동을 막지 않는다.
-                  recordExternalClick(item.productId, sessionId).catch(() => undefined)
-                }}
-              >
-                코레일에서 예매하기
-              </a>
+              <ExternalLinkButton productId={item.productId} url={item.externalUrl} sessionId={sessionId} />
             )}
           </>
         ) : (
