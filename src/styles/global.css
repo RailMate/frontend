@@ -257,6 +257,10 @@ button.sess.sess-on:hover{border-color:var(--navy)}
 .sess:disabled{cursor:default}
 .sess-full{color:var(--red)}
 .stepper .val-narrow{min-width:24px}
+.count-input{width:44px;height:44px;padding:0;text-align:center;font-size:18px;font-weight:700;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.count-input:hover{border-color:var(--ctl)}
+.count-input:focus-visible{border-color:var(--navy)}
+.count-unit{margin-left:-6px;font-size:16px;font-weight:500;color:var(--sub)}
 .total-row{align-items:baseline;margin-top:8px}
 .order-row{flex-wrap:wrap}
 .order-no{color:var(--navy);letter-spacing:0.01em;font-size:18px;white-space:nowrap;overflow-wrap:normal}

@@ -6,6 +6,7 @@ import { getConditionsMeta, type ConditionsMeta } from '../api/meta'
 import { createRecommendation, recommendationKey } from '../api/recommendations'
 import { Calendar } from '../components/Calendar'
 import { ChipGroup } from '../components/ChipGroup'
+import { CountInput } from '../components/CountInput'
 import { ErrorBox } from '../components/ErrorBox'
 import { Loading } from '../components/Loading'
 import { Spinner } from '../components/Spinner'
@@ -134,9 +135,8 @@ function ConditionsForm({ meta }: { meta: ConditionsMeta }) {
             >
               −
             </button>
-            <div className="val num" aria-live="polite">
-              {people}명
-            </div>
+            <CountInput label="인원" value={people} min={1} max={maxPeople} onChange={setPeople} />
+            <span className="count-unit">명</span>
             <button
               type="button"
               aria-label="인원 늘리기"
