@@ -14,6 +14,7 @@ import { Loading } from '../components/Loading'
 import { ProgressCard } from '../components/ProgressCard'
 import { RouteGauge } from '../components/RouteGauge'
 import { Spinner } from '../components/Spinner'
+import { recalledAnswer, rememberAnswer } from '../lib/answerMemory'
 
 /** 결과를 정리하는 안내를 보여주는 시간 */
 const FINISH_DELAY_MS = 1000
@@ -36,7 +37,10 @@ export function Questions() {
   const answer = useMutation({
     mutationFn: (vars: { question: Question; optionId: number }) =>
       answerQuestion(sessionId, { questionId: vars.question.id, optionId: vars.optionId }),
-    onSuccess: (next) => queryClient.setQueryData(key, next),
+    onSuccess: (next, vars) => {
+      rememberAnswer(sessionId, vars.question.id, vars.optionId)
+      queryClient.setQueryData(key, next)
+    },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'SESSION_COMPLETED') {
         navigate(`/result/${sessionId}`, { replace: true })
@@ -57,7 +61,10 @@ export function Questions() {
   const back = useMutation({
     mutationFn: () => undoLastAnswer(sessionId),
     onSuccess: (prev) => {
-      setPicked(null)
+      // 돌아온 질문에서 앞서 고른 선택지를 다시 선택된 상태로 둔다(그 선택지가 아직 있을 때만).
+      const earlier = prev.question ? recalledAnswer(sessionId, prev.question.id) : null
+      const stillThere = earlier !== null && prev.question?.options.some((option) => option.id === earlier)
+      setPicked(prev.question && stillThere ? { questionId: prev.question.id, optionId: earlier } : null)
       queryClient.setQueryData(key, prev)
     },
     onError: (error) => {
