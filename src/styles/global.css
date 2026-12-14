@@ -1,5 +1,5 @@
 /* docs/design/gen-design.mjs 의 공통 CSS를 옮긴 것. 토큰 값은 docs/design/README.md 를 따른다. */
-:root{--navy:#12305B;--navy-2:#2B4A78;--ink:#17212E;--sub:#56657A;--off:#A9B4C2;--line:#DCE3EC;--ctl:#8C99AA;--bg:#F3F6FA;--card:#FFFFFF;--tint:#D5DEEA;--amber:#F2A413;--amber-bg:#FFF4DB;--green:#1B7A4B;--green-bg:#DDF1E5;--red:#B3261E;--red-bg:#F6DEDC;--ease:cubic-bezier(0.22,1,0.36,1)}
+:root{--sat:#1D5FB8;--navy:#12305B;--navy-2:#2B4A78;--ink:#17212E;--sub:#56657A;--off:#A9B4C2;--line:#DCE3EC;--ctl:#8C99AA;--bg:#F3F6FA;--card:#FFFFFF;--tint:#D5DEEA;--amber:#F2A413;--amber-bg:#FFF4DB;--green:#1B7A4B;--green-bg:#DDF1E5;--red:#B3261E;--red-bg:#F6DEDC;--ease:cubic-bezier(0.22,1,0.36,1)}
 *{box-sizing:border-box}
 body{margin:0}
 h1,h2,h3,p,ol{margin:0}
@@ -62,8 +62,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .kv{display:flex;justify-content:space-between;gap:16px}
 .kv>:first-child{color:var(--sub);flex:none;white-space:nowrap}
 .kv>:last-child{min-width:0;text-align:right;font-weight:500}
-.back-link{align-self:flex-start;display:flex;align-items:center;min-height:44px;margin-bottom:-16px;font-size:14px;color:var(--sub)}
+.back-link{align-self:flex-start;display:flex;align-items:center;min-height:44px;font-size:14px;color:var(--sub)}
 .back-link:hover{color:var(--ink)}
+.back-link+.pic-hero{margin-top:0}
 .rule{border-top:1px solid var(--line);padding-top:16px}
 
 /* 입력 */
@@ -73,16 +74,16 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .check{display:flex;align-items:center;gap:8px;min-height:44px}
 .check input{width:20px;height:20px;accent-color:var(--navy)}
 .chip{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;font-weight:500;transition:background-color 140ms var(--ease),border-color 140ms var(--ease)}
-.chip:hover{border-color:var(--ctl)}
+.chip[aria-pressed="false"]:hover,.chip:not([aria-pressed]):hover{border-color:var(--ctl)}
 .chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#FFFFFF}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips-fill>.chip{flex:1 1 0}
 .stepper{display:flex;align-items:center;gap:12px}
 .stepper button{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;line-height:1}
-.stepper button:hover{border-color:var(--ctl)}
+.stepper button:not(:disabled):hover{border-color:var(--ctl)}
 .stepper .val{min-width:40px;text-align:center;font-size:18px;font-weight:700}
 .opt{display:flex;align-items:center;min-height:56px;padding:0 20px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:500;transition:background-color 140ms var(--ease),border-color 140ms var(--ease)}
-.opt:hover{border-color:var(--navy);color:var(--ink)}
+@media (hover:hover){.opt:not(:disabled):not([aria-pressed="true"]):hover{background:var(--bg);border-color:var(--ctl)}}
 .opt-quiet{background:var(--bg);color:var(--sub);font-weight:400}
 .sess{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
 .sess-on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
@@ -93,8 +94,17 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .cal-nav{width:44px;height:44px;border:0;border-radius:8px;background:var(--card);color:var(--ink);font-size:20px}
 .cal-nav[disabled],.day[disabled]{color:var(--off);cursor:default}
 .day{height:44px;border:0;border-radius:8px;background:var(--card);color:var(--ink);font-size:16px;font-variant-numeric:tabular-nums}
-.day:not([disabled]):hover{background:var(--bg)}
+.day:not([disabled]):not([aria-pressed="true"]):hover{background:var(--bg)}
 .day[aria-pressed="true"]{background:var(--navy);color:#FFFFFF;font-weight:700}
+.day.sat:not([disabled]):not([aria-pressed="true"]),.cal-dow.sat{color:var(--sat)}
+.day.sun:not([disabled]):not([aria-pressed="true"]),.cal-dow.sun{color:var(--red)}
+.cal{position:relative}
+.cal-title{height:44px;padding:0 12px;border:0;border-radius:8px;background:var(--card);color:var(--ink);font-size:16px;font-weight:700}
+.cal-title:not(:disabled):hover{background:var(--bg)}
+.cal-title:disabled{color:var(--off);cursor:default}
+.cal-pop{position:absolute;z-index:5;top:60px;left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:320px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(23,33,46,0.16);display:flex;flex-direction:column;gap:12px}
+.cal-months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cal-months .chip{padding:0}
 
 /* 노선 게이지: 질문 10개가 정차역 10개 */
 .route{display:flex}
@@ -234,8 +244,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .progress-head{align-items:flex-end}
 button.opt{width:100%;font-size:16px;text-align:left}
 .opt:disabled{cursor:default}
-.opt:disabled:hover{border-color:var(--line)}
-.opt[aria-pressed="true"],.opt[aria-pressed="true"]:disabled:hover{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.opt[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#FFFFFF}
 .pic img{width:100%;height:100%;object-fit:cover;display:block}
 .screen:has(.cards){background:var(--bg)}
 
@@ -249,16 +258,17 @@ button.sess.sess-on:hover{border-color:var(--navy)}
 .sess-full{color:var(--red)}
 .stepper .val-narrow{min-width:24px}
 .total-row{align-items:baseline;margin-top:8px}
-.order-no{color:var(--navy);letter-spacing:0.02em}
+.order-row{flex-wrap:wrap}
+.order-no{color:var(--navy);letter-spacing:0.01em;font-size:18px;white-space:nowrap;overflow-wrap:normal}
 .pad-20{padding:20px}
-.btn-bottom{position:sticky;bottom:16px;box-shadow:0 0 0 12px var(--card)}
+.btn-bottom{position:sticky;bottom:12px;z-index:1;box-shadow:0 0 0 12px var(--card)}
 .field .input:focus-visible{border-color:var(--navy)}
 .field-error{font-size:14px;color:var(--red)}
 @media (min-width:960px){
   .btn-bottom{position:static;box-shadow:none}
 }
 .start{align-items:flex-start}
-.btn-copy{min-width:64px}
+.btn-copy{flex:none;min-width:96px;padding:0 8px;white-space:nowrap}
 
 /* 결제 (F5) */
 .modal .btn{width:100%;margin-top:12px}
@@ -281,3 +291,14 @@ button.sess.sess-on:hover{border-color:var(--navy)}
 .legend-dot{width:12px;height:12px;border-radius:3px}
 .legend-n{text-align:right;font-weight:500}
 .legend-pct{text-align:right;color:var(--sub)}
+
+/* 피드백 반영 (2026-12-14) */
+.spinner{width:16px;height:16px;margin-right:8px;flex:none;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin 700ms linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn:disabled .spinner{color:var(--ctl)}
+.route-wrap{position:relative;padding-top:28px}
+.train{position:absolute;top:0;width:32px;height:22px;margin-left:-16px;transition:left 600ms var(--ease);color:var(--navy)}
+.train svg{display:block;width:100%;height:100%}
+.ahead{align-items:center}
+@media (prefers-reduced-motion:reduce){.train,.meter>div,.spinner{transition:none}.spinner{animation-duration:1500ms}}
+.chip:disabled{background:var(--bg);color:var(--off);cursor:default}

@@ -5,6 +5,7 @@ import { AdminReservationDetail } from './admin/AdminReservationDetail'
 import { AdminReservations } from './admin/AdminReservations'
 import { AdminStats } from './admin/AdminStats'
 import { CustomerLayout } from './components/CustomerLayout'
+import { ScrollToTop } from './components/ScrollToTop'
 import { Home } from './pages/Home'
 import { Lookup } from './pages/Lookup'
 import { NotFound } from './pages/NotFound'
@@ -20,6 +21,8 @@ import { Start } from './pages/Start'
 // 경로는 docs/06-screens.md 1.1절의 표와 같다.
 export function App() {
   return (
+    <>
+    <ScrollToTop />
     <Routes>
       <Route element={<CustomerLayout />}>
         <Route index element={<Home />} />
@@ -44,5 +47,6 @@ export function App() {
         <Route path="stats" element={<AdminStats />} />
       </Route>
     </Routes>
+    </>
   )
 }

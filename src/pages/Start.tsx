@@ -8,6 +8,7 @@ import { Calendar } from '../components/Calendar'
 import { ChipGroup } from '../components/ChipGroup'
 import { ErrorBox } from '../components/ErrorBox'
 import { Loading } from '../components/Loading'
+import { Spinner } from '../components/Spinner'
 import { formatMonthDay } from '../lib/date'
 import { useSlowFlag } from '../lib/useSlowFlag'
 
@@ -164,6 +165,7 @@ function ConditionsForm({ meta }: { meta: ConditionsMeta }) {
         )}
         {slow && <p className="t14 sub">잠시만 기다려 주세요. 서버를 깨우는 중입니다.</p>}
         <button type="submit" className="btn btn-primary" disabled={!ready || submit.isPending}>
+          {submit.isPending && <Spinner />}
           다음
         </button>
       </div>

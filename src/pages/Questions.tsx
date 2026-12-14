@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError, GENERIC_ERROR_MESSAGE } from '../api/client'
 import {
@@ -12,6 +12,7 @@ import { ErrorBox } from '../components/ErrorBox'
 import { Loading } from '../components/Loading'
 import { ProgressCard } from '../components/ProgressCard'
 import { RouteGauge } from '../components/RouteGauge'
+import { Spinner } from '../components/Spinner'
 
 /** 결과를 정리하는 안내를 보여주는 시간 */
 const FINISH_DELAY_MS = 1000
@@ -44,6 +45,13 @@ export function Questions() {
       }
     },
   })
+
+  // 고른 선택지(아직 확인 전). 질문이 바뀌면 저절로 비워진다.
+  const [picked, setPicked] = useState<{ questionId: number; optionId: number } | null>(null)
+  const currentQuestionId = step?.question?.id ?? null
+  useEffect(() => {
+    window.scrollTo(0, 0) // 다음 질문은 위에서부터 보이게
+  }, [currentQuestionId])
 
   const completed = step?.status === 'COMPLETED'
   useEffect(() => {
@@ -79,7 +87,7 @@ export function Questions() {
   }
 
   const question = step.question
-  const pendingOptionId = answer.isPending ? answer.variables.optionId : null
+  const pickedOptionId = question && picked?.questionId === question.id ? picked.optionId : null
   const errorMessage = answer.error
     ? answer.error instanceof ApiError
       ? answer.error.message
@@ -107,15 +115,24 @@ export function Questions() {
                   key={option.id}
                   type="button"
                   className={isLast ? 'opt opt-quiet' : 'opt'}
-                  aria-pressed={pendingOptionId === option.id}
+                  aria-pressed={pickedOptionId === option.id}
                   disabled={answer.isPending}
-                  onClick={() => answer.mutate({ question, optionId: option.id })}
+                  onClick={() => setPicked({ questionId: question.id, optionId: option.id })}
                 >
                   {option.label}
                 </button>
               )
             })}
           </div>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={pickedOptionId === null || answer.isPending}
+            onClick={() => pickedOptionId !== null && answer.mutate({ question, optionId: pickedOptionId })}
+          >
+            {answer.isPending && <Spinner />}
+            확인
+          </button>
         </>
       ) : (
         <div className="state" role="status">
