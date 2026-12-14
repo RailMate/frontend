@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { listAdminReservations, type AdminReservationRow } from '../api/admin'
 import { ErrorBox } from '../components/ErrorBox'
 import { Loading } from '../components/Loading'
+import { Spinner } from '../components/Spinner'
 import { formatKstShort, formatShortDate } from '../lib/date'
 import { formatWon } from '../lib/money'
 import {
@@ -61,7 +62,18 @@ export function AdminReservations() {
 
   return (
     <>
-      <h1 className="t24">예약 관리</h1>
+      <div className="row between">
+        <h1 className="t24">예약 관리</h1>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          {query.isFetching && <Spinner />}
+          새로고침
+        </button>
+      </div>
 
       <form className="acard row g16" style={{ flexWrap: 'wrap', alignItems: 'flex-end' }} onSubmit={search}>
         <div className="field" style={{ flex: '1 1 240px' }}>

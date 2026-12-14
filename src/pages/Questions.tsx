@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError, GENERIC_ERROR_MESSAGE } from '../api/client'
 import {
   answerQuestion,
   getRecommendation,
+  undoLastAnswer,
   recommendationKey,
   type Question,
 } from '../api/recommendations'
@@ -12,6 +13,8 @@ import { ErrorBox } from '../components/ErrorBox'
 import { Loading } from '../components/Loading'
 import { ProgressCard } from '../components/ProgressCard'
 import { RouteGauge } from '../components/RouteGauge'
+import { Spinner } from '../components/Spinner'
+import { recalledAnswer, rememberAnswer } from '../lib/answerMemory'
 
 /** 결과를 정리하는 안내를 보여주는 시간 */
 const FINISH_DELAY_MS = 1000
@@ -34,7 +37,10 @@ export function Questions() {
   const answer = useMutation({
     mutationFn: (vars: { question: Question; optionId: number }) =>
       answerQuestion(sessionId, { questionId: vars.question.id, optionId: vars.optionId }),
-    onSuccess: (next) => queryClient.setQueryData(key, next),
+    onSuccess: (next, vars) => {
+      rememberAnswer(sessionId, vars.question.id, vars.optionId)
+      queryClient.setQueryData(key, next)
+    },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'SESSION_COMPLETED') {
         navigate(`/result/${sessionId}`, { replace: true })
@@ -44,6 +50,32 @@ export function Questions() {
       }
     },
   })
+
+  // 고른 선택지(아직 확인 전). 질문이 바뀌면 저절로 비워진다.
+  const [picked, setPicked] = useState<{ questionId: number; optionId: number } | null>(null)
+  const currentQuestionId = step?.question?.id ?? null
+  useEffect(() => {
+    window.scrollTo(0, 0) // 다음 질문은 위에서부터 보이게
+  }, [currentQuestionId])
+
+  const back = useMutation({
+    mutationFn: () => undoLastAnswer(sessionId),
+    onSuccess: (prev) => {
+      // 돌아온 질문에서 앞서 고른 선택지를 다시 선택된 상태로 둔다(그 선택지가 아직 있을 때만).
+      const earlier = prev.question ? recalledAnswer(sessionId, prev.question.id) : null
+      const stillThere = earlier !== null && prev.question?.options.some((option) => option.id === earlier)
+      setPicked(prev.question && stillThere ? { questionId: prev.question.id, optionId: earlier } : null)
+      queryClient.setQueryData(key, prev)
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'SESSION_COMPLETED') {
+        navigate(`/result/${sessionId}`, { replace: true })
+      } else if (error instanceof ApiError && !error.isTransient) {
+        void queryClient.invalidateQueries({ queryKey: key }) // 지울 답이 없는 경우 등: 서버의 현재 단계로 맞춘다.
+      }
+    },
+  })
+  const busy = answer.isPending || back.isPending
 
   const completed = step?.status === 'COMPLETED'
   useEffect(() => {
@@ -79,10 +111,11 @@ export function Questions() {
   }
 
   const question = step.question
-  const pendingOptionId = answer.isPending ? answer.variables.optionId : null
-  const errorMessage = answer.error
-    ? answer.error instanceof ApiError
-      ? answer.error.message
+  const pickedOptionId = question && picked?.questionId === question.id ? picked.optionId : null
+  const failure = answer.error ?? back.error
+  const errorMessage = failure
+    ? failure instanceof ApiError
+      ? failure.message
       : GENERIC_ERROR_MESSAGE
     : null
 
@@ -107,14 +140,31 @@ export function Questions() {
                   key={option.id}
                   type="button"
                   className={isLast ? 'opt opt-quiet' : 'opt'}
-                  aria-pressed={pendingOptionId === option.id}
-                  disabled={answer.isPending}
-                  onClick={() => answer.mutate({ question, optionId: option.id })}
+                  aria-pressed={pickedOptionId === option.id}
+                  disabled={busy}
+                  onClick={() => setPicked({ questionId: question.id, optionId: option.id })}
                 >
                   {option.label}
                 </button>
               )
             })}
+          </div>
+          <div className={step.askedCount > 0 ? 'btn-pair' : 'col'}>
+            {step.askedCount > 0 && (
+              <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => back.mutate()}>
+                {back.isPending && <Spinner />}
+                이전
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={pickedOptionId === null || busy}
+              onClick={() => pickedOptionId !== null && answer.mutate({ question, optionId: pickedOptionId })}
+            >
+              {answer.isPending && <Spinner />}
+              확인
+            </button>
           </div>
         </>
       ) : (

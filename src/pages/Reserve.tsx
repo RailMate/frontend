@@ -6,12 +6,15 @@ import { getProduct, type ProductDetail } from '../api/products'
 import { createReservation } from '../api/reservations'
 import { ErrorBox } from '../components/ErrorBox'
 import { Loading } from '../components/Loading'
+import { Spinner } from '../components/Spinner'
 import { ProductImage } from '../components/ProductImage'
 import { formatPhoneInput } from '../lib/phone'
 import { buildCarryQuery, readCarryQuery } from '../lib/carryQuery'
 import { formatDateWithDow } from '../lib/date'
 import { formatWon } from '../lib/money'
+import { sortByAgeDesc } from '../lib/prices'
 import { quantityText } from '../lib/quantity'
+import { CountInput } from '../components/CountInput'
 import { pickDefaultSession } from '../lib/pickSession'
 import { setLastReservation } from '../lib/storage'
 
@@ -199,7 +202,7 @@ function ReserveForm({ product }: { product: ProductDetail }) {
         <div className="col g12 o4">
           <h2 className="t18">인원</h2>
           <div className="col g16">
-            {product.prices.map((price) => (
+            {sortByAgeDesc(product.prices).map((price) => (
               <div className="row between g12" key={price.code}>
                 <div>
                   <div className="m">{price.label}</div>
@@ -214,9 +217,13 @@ function ReserveForm({ product }: { product: ProductDetail }) {
                   >
                     −
                   </button>
-                  <div className="val val-narrow num" aria-live="polite">
-                    {quantities[price.code] ?? 0}
-                  </div>
+                  <CountInput
+                    label={`${price.label} 인원`}
+                    value={quantities[price.code] ?? 0}
+                    min={0}
+                    max={MAX_PER_PRICE}
+                    onChange={(next) => setQuantities((prev) => ({ ...prev, [price.code]: next }))}
+                  />
                   <button
                     type="button"
                     aria-label={`${price.label} 늘리기`}
@@ -303,6 +310,7 @@ function ReserveForm({ product }: { product: ProductDetail }) {
             </p>
           )}
           <button type="submit" className="btn btn-primary" disabled={peopleError !== null || submit.isPending}>
+            {submit.isPending && <Spinner />}
             예약하기
           </button>
         </div>

@@ -43,7 +43,7 @@ export function ReservationView({ reservation, headingLevel = 'h1' }: Reservatio
 
       <div className="panel pad-20 col g8">
         <div className="t14 sub">주문번호</div>
-        <div className="row between g12">
+        <div className="row between g12 order-row">
           <div className="total order-no num">{reservation.orderNo}</div>
           <button type="button" className="btn btn-secondary btn-sm btn-copy" onClick={() => void copyOrderNo()}>
             {copied ? '복사되었습니다' : '복사'}

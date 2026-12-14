@@ -93,7 +93,22 @@ export function AdminStats() {
           <div className="agrid" style={{ gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr)' }}>
             <UserCard title="연령대" query={users} isEmpty={(data) => total(data.ageBand) === 0}>
               {(data) => (
-                <CurveChart label="연령대별 건수" items={data.ageBand.map((item) => ({ label: item.label, value: item.count }))} />
+                <>
+                  {/* "선택 안 함"은 순서가 있는 연령대가 아니므로 곡선에서 빼고 따로 적는다. */}
+                  <CurveChart
+                    label="연령대별 건수"
+                    items={data.ageBand
+                      .filter((item) => item.code !== 'NONE')
+                      .map((item) => ({ label: item.label, value: item.count }))}
+                  />
+                  {data.ageBand
+                    .filter((item) => item.code === 'NONE')
+                    .map((item) => (
+                      <p key={item.code} className="t14 sub num">
+                        {item.label} {item.count.toLocaleString('ko-KR')}건
+                      </p>
+                    ))}
+                </>
               )}
             </UserCard>
             <UserCard title="성별" query={users} isEmpty={(data) => total(data.gender) === 0}>

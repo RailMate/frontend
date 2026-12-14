@@ -10,6 +10,7 @@ import { ProductImage } from '../components/ProductImage'
 import { buildCarryQuery, readCarryQuery } from '../lib/carryQuery'
 import { formatDateWithDow } from '../lib/date'
 import { formatWon } from '../lib/money'
+import { sortByAgeDesc } from '../lib/prices'
 import { pickDefaultSession } from '../lib/pickSession'
 
 const TRAIN_LABELS: Record<string, string> = { KTX: 'KTX', TOUR: '관광열차', REGULAR: '일반열차' }
@@ -122,7 +123,7 @@ function ProductView({ product }: { product: Product }) {
             <div className="col g12 o3">
               <h2 className="t18">가격</h2>
               <div className="col g8">
-                {product.prices.map((price) => (
+                {sortByAgeDesc(product.prices).map((price) => (
                   <div className="kv" key={price.code}>
                     <span>{price.label}</span>
                     <span className="num">
