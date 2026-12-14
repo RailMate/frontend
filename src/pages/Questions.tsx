@@ -5,6 +5,7 @@ import { ApiError, GENERIC_ERROR_MESSAGE } from '../api/client'
 import {
   answerQuestion,
   getRecommendation,
+  undoLastAnswer,
   recommendationKey,
   type Question,
 } from '../api/recommendations'
@@ -53,6 +54,22 @@ export function Questions() {
     window.scrollTo(0, 0) // 다음 질문은 위에서부터 보이게
   }, [currentQuestionId])
 
+  const back = useMutation({
+    mutationFn: () => undoLastAnswer(sessionId),
+    onSuccess: (prev) => {
+      setPicked(null)
+      queryClient.setQueryData(key, prev)
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'SESSION_COMPLETED') {
+        navigate(`/result/${sessionId}`, { replace: true })
+      } else if (error instanceof ApiError && !error.isTransient) {
+        void queryClient.invalidateQueries({ queryKey: key }) // 지울 답이 없는 경우 등: 서버의 현재 단계로 맞춘다.
+      }
+    },
+  })
+  const busy = answer.isPending || back.isPending
+
   const completed = step?.status === 'COMPLETED'
   useEffect(() => {
     if (!completed) return
@@ -88,9 +105,10 @@ export function Questions() {
 
   const question = step.question
   const pickedOptionId = question && picked?.questionId === question.id ? picked.optionId : null
-  const errorMessage = answer.error
-    ? answer.error instanceof ApiError
-      ? answer.error.message
+  const failure = answer.error ?? back.error
+  const errorMessage = failure
+    ? failure instanceof ApiError
+      ? failure.message
       : GENERIC_ERROR_MESSAGE
     : null
 
@@ -116,7 +134,7 @@ export function Questions() {
                   type="button"
                   className={isLast ? 'opt opt-quiet' : 'opt'}
                   aria-pressed={pickedOptionId === option.id}
-                  disabled={answer.isPending}
+                  disabled={busy}
                   onClick={() => setPicked({ questionId: question.id, optionId: option.id })}
                 >
                   {option.label}
@@ -124,15 +142,23 @@ export function Questions() {
               )
             })}
           </div>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={pickedOptionId === null || answer.isPending}
-            onClick={() => pickedOptionId !== null && answer.mutate({ question, optionId: pickedOptionId })}
-          >
-            {answer.isPending && <Spinner />}
-            확인
-          </button>
+          <div className={step.askedCount > 0 ? 'btn-pair' : 'col'}>
+            {step.askedCount > 0 && (
+              <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => back.mutate()}>
+                {back.isPending && <Spinner />}
+                이전
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={pickedOptionId === null || busy}
+              onClick={() => pickedOptionId !== null && answer.mutate({ question, optionId: pickedOptionId })}
+            >
+              {answer.isPending && <Spinner />}
+              확인
+            </button>
+          </div>
         </>
       ) : (
         <div className="state" role="status">
