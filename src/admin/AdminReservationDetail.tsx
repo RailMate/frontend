@@ -12,6 +12,7 @@ import type { ReservationStatus } from '../api/reservations'
 import { ErrorBox } from '../components/ErrorBox'
 import { Loading } from '../components/Loading'
 import { Modal } from '../components/Modal'
+import { Spinner } from '../components/Spinner'
 import { formatFullDate, formatKstDateTime } from '../lib/date'
 import { formatWon } from '../lib/money'
 import { formatPhone } from '../lib/phone'
@@ -278,6 +279,7 @@ function StatusActions({ reservation }: { reservation: Detail }) {
             autoFocus
             onClick={() => change.mutate(target)}
           >
+            {change.isPending && <Spinner />}
             {change.isPending ? '처리 중…' : '확인'}
           </button>
           <button type="button" className="btn btn-secondary" disabled={change.isPending} onClick={close}>

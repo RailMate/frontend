@@ -1,13 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError, GENERIC_ERROR_MESSAGE } from '../api/client'
 import { getConditionsMeta, type ConditionsMeta } from '../api/meta'
 import { createRecommendation, recommendationKey } from '../api/recommendations'
 import { Calendar } from '../components/Calendar'
 import { ChipGroup } from '../components/ChipGroup'
+import { CountInput } from '../components/CountInput'
 import { ErrorBox } from '../components/ErrorBox'
 import { Loading } from '../components/Loading'
+import { Spinner } from '../components/Spinner'
+import { loadConditionsDraft, saveConditionsDraft } from '../lib/conditionsDraft'
 import { formatMonthDay } from '../lib/date'
 import { useSlowFlag } from '../lib/useSlowFlag'
 
@@ -30,12 +33,26 @@ function ConditionsForm({ meta }: { meta: ConditionsMeta }) {
   const queryClient = useQueryClient()
   const { dateRange, maxPeople } = meta
 
-  const [travelDate, setTravelDate] = useState<string | null>(null)
-  const [undecidedChecked, setUndecidedChecked] = useState(false)
-  const [people, setPeople] = useState(Math.min(2, maxPeople))
-  const [departRegion, setDepartRegion] = useState<string | null>(null)
-  const [ageBand, setAgeBand] = useState<string | null>(null)
-  const [gender, setGender] = useState<string | null>(null)
+  // "처음부터 다시"로 돌아와도 앞서 입력한 값이 남아 있게, 이 탭에 저장해 둔 값으로 시작한다.
+  const [saved] = useState(() =>
+    loadConditionsDraft({
+      dateRange,
+      maxPeople,
+      departRegions: meta.departRegions.map((item) => item.code),
+      ageBands: meta.ageBands.map((item) => item.code),
+      genders: meta.genders.map((item) => item.code),
+    }),
+  )
+  const [travelDate, setTravelDate] = useState<string | null>(saved.travelDate ?? null)
+  const [undecidedChecked, setUndecidedChecked] = useState(saved.undecided ?? false)
+  const [people, setPeople] = useState(saved.people ?? Math.min(2, maxPeople))
+  const [departRegion, setDepartRegion] = useState<string | null>(saved.departRegion ?? null)
+  const [ageBand, setAgeBand] = useState<string | null>(saved.ageBand ?? null)
+  const [gender, setGender] = useState<string | null>(saved.gender ?? null)
+
+  useEffect(() => {
+    saveConditionsDraft({ travelDate, undecided: undecidedChecked, people, departRegion, ageBand, gender })
+  }, [travelDate, undecidedChecked, people, departRegion, ageBand, gender])
 
   // 예약 가능한 출발일이 없으면 "아직 정하지 않았어요"로 고정한다.
   const undecided = dateRange === null || undecidedChecked
@@ -118,9 +135,8 @@ function ConditionsForm({ meta }: { meta: ConditionsMeta }) {
             >
               −
             </button>
-            <div className="val num" aria-live="polite">
-              {people}명
-            </div>
+            <CountInput label="인원" value={people} min={1} max={maxPeople} onChange={setPeople} />
+            <span className="count-unit">명</span>
             <button
               type="button"
               aria-label="인원 늘리기"
@@ -164,6 +180,7 @@ function ConditionsForm({ meta }: { meta: ConditionsMeta }) {
         )}
         {slow && <p className="t14 sub">잠시만 기다려 주세요. 서버를 깨우는 중입니다.</p>}
         <button type="submit" className="btn btn-primary" disabled={!ready || submit.isPending}>
+          {submit.isPending && <Spinner />}
           다음
         </button>
       </div>

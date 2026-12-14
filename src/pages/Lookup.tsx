@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { ApiError, GENERIC_ERROR_MESSAGE } from '../api/client'
 import { lookupReservation } from '../api/reservations'
 import { ReservationView } from '../components/ReservationView'
+import { Spinner } from '../components/Spinner'
 import { setLastReservation } from '../lib/storage'
 
 /** 예약 조회 (/lookup). 주문번호 + 예약자 이름. docs/06 2.10절 */
@@ -71,6 +72,7 @@ export function Lookup() {
           </p>
         )}
         <button type="submit" className="btn btn-primary" disabled={!ready || lookup.isPending}>
+          {lookup.isPending && <Spinner />}
           조회하기
         </button>
         <p className="t14 sub">

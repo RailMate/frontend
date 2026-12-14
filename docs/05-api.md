@@ -42,6 +42,7 @@
 | POST | `/api/recommendations` | 조건 저장, 추천 세션 시작 |
 | GET | `/api/recommendations/{sessionId}` | 현재 단계 다시 받기 (새로고침 대비) |
 | POST | `/api/recommendations/{sessionId}/answers` | 질문에 답하기 |
+| DELETE | `/api/recommendations/{sessionId}/answers/last` | 마지막 답 지우기 (이전 질문으로 돌아가기) |
 | GET | `/api/recommendations/{sessionId}/result` | 추천 결과 |
 | GET | `/api/products/{productId}` | 상품 상세 |
 | POST | `/api/products/{productId}/external-click` | 코레일 사이트 이동 기록 |
@@ -66,7 +67,7 @@
     { "code": "U19", "label": "10대 이하" }, { "code": "A20", "label": "20대" },
     { "code": "A30", "label": "30대" }, { "code": "A40", "label": "40대" },
     { "code": "A50", "label": "50대" }, { "code": "A60", "label": "60대" },
-    { "code": "O70", "label": "70대 이상" }
+    { "code": "O70", "label": "70대 이상" }, { "code": "NONE", "label": "선택 안 함" }
   ],
   "genders": [
     { "code": "MALE", "label": "남" }, { "code": "FEMALE", "label": "여" },
@@ -74,6 +75,8 @@
   ]
 }
 ```
+
+`ageBands`와 `genders`의 마지막 값 `NONE`("선택 안 함")은 나이·성별을 밝히고 싶지 않은 고객용이다. 두 값 모두 추천에는 쓰지 않고 통계에만 쓴다. 화면은 서버가 준 목록을 순서대로 버튼으로 그린다.
 
 `dateRange`는 `ON_SALE` 상품의 예약 가능한 회차 중 가장 이른 출발일과 가장 늦은 출발일이다. 예약 가능한 회차가 하나도 없으면 `dateRange`는 `null`이고, 화면은 날짜를 "아직 정하지 않았어요"로 고정한다.
 
@@ -139,6 +142,44 @@
 ### 3.3.1 GET /api/recommendations/{sessionId}
 
 현재 단계를 다시 돌려준다. 응답은 3.2와 같은 모양이다. 진행 중이면 지금 답해야 할 질문이, 끝났으면 `COMPLETED`와 `question: null`이 온다. 질문 화면을 새로고침했을 때 쓴다. 세션이 없으면 404.
+
+### 3.3.2 DELETE /api/recommendations/{sessionId}/answers/last
+
+마지막으로 한 답 하나를 지우고, 남은 답으로 서버가 다시 계산한 **그 시점의 단계**를 돌려준다. 질문 화면의 "이전" 버튼에 쓴다. 요청 본문은 없다.
+
+응답 200: 3.2와 같은 모양(`status = "IN_PROGRESS"`, `askedCount`, `progress`, `question`). 지운 답의 질문이 `question`으로 다시 온다. 화면은 이 응답으로 질문·칸 수·진행도를 그대로 바꿔 그린다.
+
+```json
+{
+  "sessionId": "6f1c2a5e-8d1b-4a7e-9a55-2f0c1b3d4e5f",
+  "status": "IN_PROGRESS",
+  "askedCount": 2,
+  "maxQuestions": 10,
+  "progress": 34,
+  "question": {
+    "id": 4,
+    "code": "Q04",
+    "text": "어떤 활동을 하고 싶으세요?",
+    "options": [
+      { "id": 13, "label": "체험과 만들기" },
+      { "id": 14, "label": "걷기와 산책" },
+      { "id": 15, "label": "축제와 행사" },
+      { "id": 16, "label": "상관없어요" }
+    ]
+  }
+}
+```
+
+| HTTP | code | 상황 |
+|---|---|---|
+| 404 | `NOT_FOUND` | 세션이 없음 |
+| 409 | `SESSION_COMPLETED` | 이미 끝난 세션. 끝난 세션의 답은 지울 수 없다 |
+| 409 | `NO_ANSWER` | 지울 답이 없음(첫 질문 화면). 화면은 첫 질문에서 "이전" 버튼을 숨긴다 |
+
+- 한 번에 하나씩, 가장 최근 답만 지운다. 더 앞으로 가려면 다시 부른다.
+- 지운 답은 통계(질문별 응답)에도 세지 않는다.
+- 같은 질문에 다시 답하면 3.3의 `POST .../answers`를 쓴다. 지운 질문은 더 이상 "이미 답한 질문"이 아니다.
+- 남은 후보 수가 바뀌어 지운 뒤에 바로 끝나는 경우(데이터가 그 사이 바뀐 때)에는 `COMPLETED` + `question: null`이 올 수 있다.
 
 ### 3.4 GET /api/recommendations/{sessionId}/result
 
@@ -440,7 +481,7 @@
 }
 ```
 
-모든 코드값을 0건이어도 내려준다(차트 축이 흔들리지 않게).
+모든 코드값을 0건이어도 내려준다(차트 축이 흔들리지 않게). `ageBand`에는 `NONE`("선택 안 함")이 마지막 항목으로 들어 있다(3.1).
 
 **GET /api/admin/stats/questions**: 질문별 응답
 

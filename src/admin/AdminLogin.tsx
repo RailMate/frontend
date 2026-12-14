@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { adminLogin } from '../api/admin'
 import { ApiError, GENERIC_ERROR_MESSAGE } from '../api/client'
 import { Logo } from '../components/Brand'
+import { Spinner } from '../components/Spinner'
 import { getAdminToken, setAdminToken } from '../lib/storage'
 
 export function AdminLogin() {
@@ -71,6 +72,7 @@ export function AdminLogin() {
           </p>
         )}
         <button type="submit" className="btn btn-primary" disabled={!canSubmit}>
+          {login.isPending && <Spinner />}
           {login.isPending ? '로그인 중…' : '로그인'}
         </button>
       </form>

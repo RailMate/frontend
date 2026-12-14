@@ -1,6 +1,6 @@
 import { apiFetch } from './client'
 
-// docs/05-api.md 3.2 ~ 3.3.1절
+// docs/05-api.md 3.2 ~ 3.3.2절
 
 export interface QuestionOption {
   id: number
@@ -53,6 +53,13 @@ export function answerQuestion(sessionId: string, body: AnswerRequest): Promise<
   return apiFetch<RecommendationStep>(`/api/recommendations/${encodeURIComponent(sessionId)}/answers`, {
     method: 'POST',
     body,
+  })
+}
+
+/** 마지막 답 하나를 지우고 그 시점의 단계를 받는다("이전" 버튼). 첫 질문에서는 409 NO_ANSWER. docs/05 3.3.2절 */
+export function undoLastAnswer(sessionId: string): Promise<RecommendationStep> {
+  return apiFetch<RecommendationStep>(`/api/recommendations/${encodeURIComponent(sessionId)}/answers/last`, {
+    method: 'DELETE',
   })
 }
 

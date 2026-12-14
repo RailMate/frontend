@@ -19,7 +19,7 @@ const conditions = {
     { code: 'U19', label: '10대 이하' }, { code: 'A20', label: '20대' },
     { code: 'A30', label: '30대' }, { code: 'A40', label: '40대' },
     { code: 'A50', label: '50대' }, { code: 'A60', label: '60대' },
-    { code: 'O70', label: '70대 이상' },
+    { code: 'O70', label: '70대 이상' }, { code: 'NONE', label: '선택 안 함' },
   ],
   genders: [
     { code: 'MALE', label: '남' }, { code: 'FEMALE', label: '여' },
@@ -263,7 +263,7 @@ function statsFor(kind, q) {
   if (kind === 'users') {
     const coded = (list, counts) => list.map((item, i) => ({ ...item, count: n(counts[i]) }))
     return {
-      ageBand: coded(conditions.ageBands, [8, 54, 88, 71, 57, 31, 11]),
+      ageBand: coded(conditions.ageBands, [8, 54, 88, 71, 57, 31, 11, 14]),
       gender: coded(conditions.genders, [122, 150, 48]),
       departRegion: coded(conditions.departRegions, [240, 52, 28]),
       people: [1, 2, 3, 4, 5, 6, 7].map((value, i) => ({ value, count: n([48, 130, 52, 61, 20, 6, 3][i]) })),
@@ -331,7 +331,7 @@ function send(res, status, body) {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': ORIGIN,
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
   })
   res.end(body === undefined ? undefined : JSON.stringify(body))
 }
@@ -370,12 +370,20 @@ createServer(async (req, res) => {
     return send(res, 201, stepOf(session))
   }
 
-  const m = pathname.match(new RegExp('^/api/recommendations/([^/]+)(/answers|/result)?$'))
+  const m = pathname.match(new RegExp('^/api/recommendations/([^/]+)(/answers/last|/answers|/result)?$'))
   if (m) {
     if (!session || m[1] !== SESSION_ID) return send(res, 404, { code: 'NOT_FOUND', message: '추천 세션을 찾을 수 없습니다.' })
     const done = stepOf(session).status === 'COMPLETED'
 
     if (req.method === 'GET' && !m[2]) return send(res, 200, stepOf(session))
+
+    if (req.method === 'DELETE' && m[2] === '/answers/last') {
+      if (done) return send(res, 409, { code: 'SESSION_COMPLETED', message: '이미 끝난 추천입니다.' })
+      if (session.asked === 0) return send(res, 409, { code: 'NO_ANSWER', message: '되돌릴 답이 없습니다.' })
+      await new Promise((r) => setTimeout(r, 400))
+      session.asked -= 1
+      return send(res, 200, stepOf(session))
+    }
 
     if (req.method === 'POST' && m[2] === '/answers') {
       if (done) return send(res, 409, { code: 'SESSION_COMPLETED', message: '이미 끝난 추천입니다.' })
