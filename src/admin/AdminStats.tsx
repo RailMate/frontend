@@ -29,9 +29,9 @@ const DEFAULT_QUESTION_COUNT = 4
 const PRODUCT_PAGE_SIZE = 5
 
 export function AdminStats() {
-  // 처음에는 금일(한국 시간) 하루를 보여준다. 전체 기간은 "전체" 버튼으로 본다.
+  // 처음에는 전체 기간을 보여준다. 하루나 최근 며칠은 바로 선택 버튼이나 달력으로 고른다.
   const [today] = useState(() => todayKst())
-  const [period, setPeriod] = useState<Period>(() => presetPeriod('today', today))
+  const [period, setPeriod] = useState<Period>(() => presetPeriod('all', today))
   const [includeDummy, setIncludeDummy] = useState(true)
   const params: StatsQuery = { from: period.from || undefined, to: period.to || undefined, includeDummy }
   const enabled = true
