@@ -12,7 +12,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 /* 틀 */
 .screen{position:relative;min-height:100vh;display:flex;flex-direction:column;background:var(--card);color:var(--ink);font-family:'IBM Plex Sans KR',system-ui,sans-serif;font-size:16px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
 .screen-tint{background:var(--bg)}
-.bar{height:60px;flex:none;padding:0 20px;background:var(--card);border-bottom:1px solid var(--line)}
+.bar{position:relative;height:60px;flex:none;padding:0 20px;background:var(--card);border-bottom:1px solid var(--line)}
 .bar-in{height:100%;display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:8px;min-height:44px;font-size:18px;font-weight:700;color:var(--navy)}
 .page{flex-grow:1;display:flex;flex-direction:column;gap:32px;padding:32px 24px 24px}
@@ -333,3 +333,10 @@ button.sess.sess-on:hover{border-color:var(--navy)}
 .rday.s{border-radius:8px 0 0 8px}
 .rday.e{border-radius:0 8px 8px 0}
 .rday.s.e{border-radius:8px}
+
+/* 고객 화면 전환: 상단 노선 선과 본문 나타남 */
+.route-line{position:absolute;left:0;right:0;bottom:-1px;height:3px;pointer-events:none}
+.route-line i{position:absolute;inset:0;background:var(--navy);transform-origin:left;transition:transform 320ms var(--ease)}
+.page-in{flex:1 0 auto;display:flex;flex-direction:column;animation:page-in 220ms var(--ease) backwards}
+@keyframes page-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.page-in{animation:none}.route-line i{transition:none}}
