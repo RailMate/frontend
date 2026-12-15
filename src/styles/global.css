@@ -335,8 +335,8 @@ button.sess.sess-on:hover{border-color:var(--navy)}
 .rday.s.e{border-radius:8px}
 
 /* 고객 화면 전환: 상단 노선 선과 본문 나타남 */
-.route-line{position:absolute;left:0;right:0;bottom:-1px;height:3px;pointer-events:none}
-.route-line i{position:absolute;inset:0;background:var(--navy);transform-origin:left;transition:transform 320ms var(--ease)}
+.flow-line{position:absolute;left:0;right:0;bottom:-1px;height:3px;pointer-events:none}
+.flow-line i{position:absolute;inset:0;background:var(--navy);transform-origin:left;transition:transform 320ms var(--ease)}
 .page-in{flex:1 0 auto;display:flex;flex-direction:column;animation:page-in 220ms var(--ease) backwards}
 @keyframes page-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.page-in{animation:none}.route-line i{transition:none}}
+@media (prefers-reduced-motion:reduce){.page-in{animation:none}.flow-line i{transition:none}}

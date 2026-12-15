@@ -23,7 +23,7 @@ export function CustomerLayout() {
             예약 조회
           </Link>
         </div>
-        <div className="route-line" aria-hidden="true">
+        <div className="flow-line" aria-hidden="true">
           <i style={{ transform: `scaleX(${step / FLOW_STEP_COUNT})` }} />
         </div>
       </header>
