@@ -286,10 +286,16 @@ function statsFor(kind, q) {
   const narrow = (q.get('ageBand') ? 0.4 : 1) * (q.get('gender') ? 0.5 : 1)
   const m = (v) => Math.round(v * k * narrow)
   if (k === 0) return []
+  // 쪽 나누기를 볼 수 있게 상품을 12개로 늘려 둔다(추천 횟수 내림차순).
+  const more = ['전주 한옥 미식여행', '강릉 바다열차 1박', '경주 야경 문화여행', '단양 만천하 스카이워크', '여수 밤바다 열차여행', '평창 대관령 눈꽃트레킹', '제주 올레 연계 여행', '남도 해양 순환여행', '정선 아리랑 협곡여행']
   return [
     { productId: 12, title: PRODUCTS[12].title, bookingType: 'INTERNAL', recommendedCount: m(74), reservedCount: m(21), paidCount: m(13), externalClickCount: 0 },
     { productId: 13, title: '도라산역, 평화를 다시 잇다', bookingType: 'INTERNAL', recommendedCount: m(61), reservedCount: m(18), paidCount: m(12), externalClickCount: 0 },
     { productId: 90, title: PRODUCTS[90].title, bookingType: 'EXTERNAL_LINK', recommendedCount: m(48), reservedCount: 0, paidCount: 0, externalClickCount: m(14) },
+    ...more.map((title, i) => ({
+      productId: 100 + i, title, bookingType: 'INTERNAL',
+      recommendedCount: m(40 - i * 4), reservedCount: m(Math.max(2, 10 - i)), paidCount: m(Math.max(1, 6 - i)), externalClickCount: 0,
+    })),
   ]
 }
 
