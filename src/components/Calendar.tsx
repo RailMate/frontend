@@ -1,14 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  addMonths,
-  buildMonth,
-  compareMonth,
-  dayOfWeek,
-  DOW_HEADERS,
-  formatYearMonth,
-  parseYmd,
-} from '../lib/date'
-import { HOLIDAYS } from '../lib/holidays'
+import { addMonths, buildMonth, compareMonth, DOW_HEADERS, formatYearMonth, parseYmd } from '../lib/date'
+import { dayClass } from '../lib/dayClass'
 
 interface CalendarProps {
   /** 선택 가능한 첫 날과 마지막 날 (YYYY-MM-DD, 양 끝 포함) */
@@ -161,13 +153,4 @@ export function Calendar({ min, max, value, onChange, disabled = false }: Calend
     if (compareMonth(year, month, maxYm.year, maxYm.month) > 0) return maxYm.month
     return month
   }
-}
-
-/** 일요일·공휴일은 빨강("sun"), 토요일은 파랑("sat"). 공휴일이 토요일이어도 빨강이 우선한다. */
-function dayClass(date: string): string {
-  const { year, month, day } = parseYmd(date)
-  const dow = dayOfWeek(year, month, day)
-  if (dow === 0 || HOLIDAYS.has(date)) return ' sun'
-  if (dow === 6) return ' sat'
-  return ''
 }
