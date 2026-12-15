@@ -306,3 +306,30 @@ button.sess.sess-on:hover{border-color:var(--navy)}
 .ahead{align-items:center}
 @media (prefers-reduced-motion:reduce){.train,.route-fill,.meter>div,.spinner{transition:none}.spinner{animation-duration:1500ms}}
 .chip:disabled{background:var(--bg);color:var(--off);cursor:default}
+
+/* 관리자 통계: 기간 선택, 질문 선택, 상품 페이지 (2026-12-15) */
+.admin .chip{min-height:32px;padding:0 12px;font-size:14px}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px}
+.chip-q{flex:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip-q[aria-pressed="true"]{background:var(--tint);border-color:var(--navy);color:var(--navy)}
+.wrap{flex-wrap:wrap}
+.fill-center{flex:1;display:flex;flex-direction:column;justify-content:center}
+.pg-bar{padding:12px 16px;border-top:1px solid var(--line)}
+.rcal-hint{margin-top:12px}
+.pg .chip{min-width:32px;padding:0 8px}
+.prange{position:relative}
+.prange-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;min-width:176px;color:var(--ink);cursor:pointer}
+.prange-btn:hover{background:var(--bg)}
+.rcal{position:absolute;z-index:6;right:0;top:44px;width:296px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(23,33,46,0.16)}
+.rcal-nav{width:32px;height:32px;border:0;border-radius:8px;background:var(--card);color:var(--ink);font-size:18px}
+.rcal-nav:not(:disabled):hover{background:var(--bg)}
+.rcal-nav:disabled{color:var(--off);cursor:default}
+.rcal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:2px;margin-top:6px}
+.rday{height:36px;border:0;border-radius:0;background:var(--card);color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
+.rday:not(:disabled):hover{background:var(--bg)}
+.rday:disabled{color:var(--off);cursor:default}
+.rday.in,.rday.in:not(:disabled):hover{background:var(--tint)}
+.rday.s,.rday.e{background:var(--navy);color:#FFFFFF;font-weight:700}
+.rday.s{border-radius:8px 0 0 8px}
+.rday.e{border-radius:0 8px 8px 0}
+.rday.s.e{border-radius:8px}
