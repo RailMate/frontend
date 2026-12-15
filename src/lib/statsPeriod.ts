@@ -3,9 +3,6 @@ import { formatShortDate, parseYmd, toYmd } from './date'
 // 관리자 통계의 기간. 서버는 `from`, `to`를 한국 날짜 기준으로 양 끝을 포함해 해석한다(docs/05 7.5절).
 // 빈 문자열은 "제한 없음"이다. 둘 다 비면 전체 기간이다.
 
-/** 달력에서 고를 수 있는 첫 날. 이보다 이전 데이터는 없다고 본다. */
-export const STATS_MIN_DATE = '2026-01-01'
-
 export interface Period {
   from: string
   to: string
@@ -21,7 +18,7 @@ export const PERIOD_PRESETS: { id: PeriodPreset; label: string }[] = [
   { id: 'all', label: '전체' },
 ]
 
-/** 한국 시간 기준 오늘 `YYYY-MM-DD`. */
+/** 브라우저의 현재 시각(`new Date()`)을 한국 시간 날짜로 바꾼 오늘 `YYYY-MM-DD`. 달력은 이 날을 기준으로 열린다. */
 export function todayKst(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Seoul',
@@ -65,9 +62,10 @@ export function matchPreset(period: Period, today: string): PeriodPreset | null 
   return found ? found.id : null
 }
 
-/** 기간 버튼에 적는 글. "12.09 ~ 12.15", 둘 다 비면 "전체 기간". */
+/** 기간 버튼에 적는 글. "12.09 ~ 12.15", 하루면 "12.15", 둘 다 비면 "전체 기간". */
 export function formatPeriod(period: Period): string {
   if (!period.from && !period.to) return '전체 기간'
+  if (period.from && period.from === period.to) return formatShortDate(period.from)
   const from = period.from ? formatShortDate(period.from) : '처음'
   const to = period.to ? formatShortDate(period.to) : '오늘'
   return `${from} ~ ${to}`

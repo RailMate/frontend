@@ -62,7 +62,7 @@ export function AdminStats() {
         </div>
       </div>
       <p className="t12 sub" style={{ marginTop: -12 }}>
-        기간은 추천을 시작한 날 기준입니다. 처음에는 금일이고, "전체"를 누르면 모든 기간입니다.
+        기간은 추천을 시작한 날 기준입니다
       </p>
 
       <div className="agrid" style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)' }}>
@@ -144,23 +144,26 @@ function FunnelCard({ query }: { query: UseQueryResult<StatsSummary> }) {
         <h2 className="ah2">단계별 현황</h2>
         <span className="t12 sub">추천 시작부터 결제까지</span>
       </div>
-      <QueryBody query={query}>
-        {(data) =>
-          data.started === 0 ? (
-            <Empty />
-          ) : (
-            <StageBars
-              label={`단계별 현황: 추천 시작 ${data.started}, 추천 완료 ${data.completed}, 예약 ${data.reserved}, 결제 ${data.paid}`}
-              stages={[
-                { label: '추천 시작', value: data.started },
-                { label: '추천 완료', value: data.completed, note: conversionNote(data.completed, data.started, '시작') },
-                { label: '예약', value: data.reserved, note: conversionNote(data.reserved, data.completed, '완료') },
-                { label: '결제', value: data.paid, note: conversionNote(data.paid, data.reserved, '예약'), highlight: true },
-              ]}
-            />
-          )
-        }
-      </QueryBody>
+      {/* 옆 열이 더 높아 카드가 늘어나도 막대가 위쪽에 몰리지 않게 가운데에 둔다. */}
+      <div className="fill-center">
+        <QueryBody query={query}>
+          {(data) =>
+            data.started === 0 ? (
+              <Empty />
+            ) : (
+              <StageBars
+                label={`단계별 현황: 추천 시작 ${data.started}, 추천 완료 ${data.completed}, 예약 ${data.reserved}, 결제 ${data.paid}`}
+                stages={[
+                  { label: '추천 시작', value: data.started },
+                  { label: '추천 완료', value: data.completed, note: conversionNote(data.completed, data.started, '시작') },
+                  { label: '예약', value: data.reserved, note: conversionNote(data.reserved, data.completed, '완료') },
+                  { label: '결제', value: data.paid, note: conversionNote(data.paid, data.reserved, '예약'), highlight: true },
+                ]}
+              />
+            )
+          }
+        </QueryBody>
+      </div>
     </section>
   )
 }
@@ -259,7 +262,7 @@ function QuestionCards({ params, enabled }: { params: StatsQuery; enabled: boole
                   보고 싶은 질문을 골라 주세요 · {questions.length}개 중 {cards.length}개 표시
                 </span>
               </div>
-              <div className="row g8" style={{ flexWrap: 'wrap' }} role="group" aria-label="질문 선택">
+              <div className="chip-row" role="group" aria-label="질문 선택">
                 {questions.map((question) => {
                   const on = shown.includes(question.questionCode)
                   return (
@@ -400,14 +403,14 @@ function ProductsCard({ params, enabled }: { params: StatsQuery; enabled: boolea
                   ))}
                 </tbody>
               </table>
-              <div className="row between g12 pg" style={{ padding: '12px 16px', borderTop: '1px solid var(--line)' }}>
+              <div className="row between g12 pg pg-bar">
                 <span className="t12 sub num">
                   {start + 1}–{start + visible.length} / 총 {products.length}개 · 추천 많은 순
                 </span>
                 {pageCount > 1 && (
                   <nav className="row g8" aria-label="상품 쪽 이동">
-                    <button type="button" className="btn btn-secondary" disabled={current === 0} onClick={() => setPage(current - 1)}>
-                      이전
+                    <button type="button" className="chip" aria-label="이전 쪽" disabled={current === 0} onClick={() => setPage(current - 1)}>
+                      ‹
                     </button>
                     {Array.from({ length: pageCount }, (_, index) => (
                       <button
@@ -423,11 +426,12 @@ function ProductsCard({ params, enabled }: { params: StatsQuery; enabled: boolea
                     ))}
                     <button
                       type="button"
-                      className="btn btn-secondary"
+                      className="chip"
+                      aria-label="다음 쪽"
                       disabled={current === pageCount - 1}
                       onClick={() => setPage(current + 1)}
                     >
-                      다음
+                      ›
                     </button>
                   </nav>
                 )}

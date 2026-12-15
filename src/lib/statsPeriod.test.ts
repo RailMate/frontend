@@ -47,6 +47,7 @@ describe('matchPreset', () => {
 describe('formatPeriod', () => {
   it('기간을 짧게 적는다', () => {
     expect(formatPeriod({ from: '2026-12-09', to: '2026-12-15' })).toBe('12.09 ~ 12.15')
+    expect(formatPeriod({ from: '2026-12-15', to: '2026-12-15' })).toBe('12.15')
     expect(formatPeriod({ from: '', to: '' })).toBe('전체 기간')
   })
 })
